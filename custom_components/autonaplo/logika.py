@@ -384,20 +384,28 @@ def _skala(k: int) -> bool:
 
 def km_kepbol(sorok: list[str], legutobb: int | None) -> int | None:
     """Óraállás egy fotó szövegéből. Az előző álláshoz képest hihető értéket választja, különben nem tippel."""
-    jeloltek = set()
+    kmes, sima = set(), set()
     for s in sorok:
-        # napi számláló (tizedes) és óra (12:34) kihagyása
-        s = re.sub(r"\d+[.,]\d(?!\d)|\d{1,2}:\d{2}", " ", s.replace("O", "0").replace("o", "0"))
-        for m in re.finditer(r"\d{1,3}(?:[ .]\d{3})+|\d{4,7}", s):
-            reszek = m.group().split(" ")
+        s = s.replace("O", "0").replace("o", "0")
+        # dátum, fordulatszám-szorzó, üzemóra, napi számláló (tizedes) és óra (12:34) kihagyása
+        s = re.sub(r"\d{1,2}[./-]\d{1,2}[./-]20\d\d|20\d\d[./-]\d{1,2}[./-]\d{1,2}|[x×*]\s?10{2,3}\b|\d+\s?h\b", " ", s, flags=re.I)
+        s = re.sub(r"\d+[.,]\d(?!\d)(?:\s?km)?|\d{1,2}:\d{2}", " ", s)
+        for m in re.finditer(r"(?<![A-Za-z\d])(\d{1,3}(?:[ .]\d{3})+|\d{4,7})(?!\d)(\s?km\b(?!\s?/))?", s):
+            reszek = m[1].split(" ")
             if len(reszek) > 1 and all(int(r) % 10 == 0 and 0 < int(r) <= 300 for r in reszek if r.isdigit()):
                 continue  # két skálaszám egy sorban: „120 240”
-            if not _skala(k := int(re.sub(r"\D", "", m.group()))):
-                jeloltek.add(k)
+            if not _skala(k := int(re.sub(r"\D", "", m[1]))):
+                (kmes if m[2] else sima).add(k)
     if legutobb is not None:
-        jo = [k for k in jeloltek if legutobb <= k <= legutobb + 5000]
+        jo = [k for k in kmes if legutobb <= k <= legutobb + 5000]
+        if jo:
+            return max(jo)  # a fedélzeti számítógép úthossza sosem nagyobb az óraállásnál
+        jo = [k for k in sima if legutobb <= k <= legutobb + 5000]
         return min(jo, key=lambda k: k - legutobb) if jo else None
-    jo = [k for k in jeloltek if 1000 <= k <= 1_500_000]
+    if jo := [k for k in kmes if 1000 <= k <= 1_500_000]:
+        return max(jo)
+    # „km” nélkül a négyjegyű szám inkább pontos idő vagy rádió
+    jo = [k for k in sima if 10_000 <= k <= 1_500_000]
     return jo[0] if len(jo) == 1 else None
 
 
