@@ -277,3 +277,13 @@ def test_tesla():
     assert f(ket)["liter"]==19.99
     # elolvasási hiba vagy két külön nap: inkább semmi
     assert f(TESLA.replace("3,374.18","3,874.18")) is None and f(ket.replace("2026/12/24 Energiadij 100","2026/12/20 Energiadij 100")) is None
+def test_kmora_mas_autok():
+    k=L.km_kepbol
+    assert k(["150","16.11.2026","154 km","51051 km","km/h"],None)==51051
+    assert k(["7333.0","km","88484","320=","×1000","120"],None)==88484
+    assert k(["1/minx1000","96km4/4","95277 km","5187.5 km","Ke 2026-02-17"],None)==95277
+    # hosszú távú memória és óraállás egy képen
+    assert k(["2992h","48 km/h","143269km","143270 km","1/min×1000"],None)==143270==k(["143269km","143270 km"],143000)
+    assert k(["140160","rpm x 1000","234km","028400km"],None)==28400
+    # olvashatatlan óra: pontos idő, dátum, rádió nem lehet belőle
+    assert k(["I/min x 100","1228","220"],None) is None and k(["24.11.2026","7317926.2","T8470"],None) is None and k(["1094,8 km","160km"],None) is None
