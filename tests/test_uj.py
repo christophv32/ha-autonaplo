@@ -3,7 +3,7 @@ from datetime import timedelta
 from pathlib import Path
 from PIL import Image
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_mock_service
+from .kozos import async_mock_service
 from custom_components.autonaplo import logika as L
 from custom_components.autonaplo.kepek import mappa
 from .test_ha import fel

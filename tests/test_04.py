@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from homeassistant.core import SupportsResponse
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_mock_service
+from .kozos import async_mock_service
 from custom_components.autonaplo import logika as L
 from custom_components.autonaplo.kepek import pdf_szoveg
 from custom_components.autonaplo.nyelv import NYELVEK, betolt

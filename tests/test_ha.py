@@ -3,7 +3,7 @@ from datetime import timedelta
 import pytest
 from homeassistant.core import SupportsResponse
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
+from .kozos import MockConfigEntry, async_fire_time_changed, async_mock_service
 from custom_components.autonaplo.const import DOMAIN
 async def fel(hass,ny="hu",pn="HUF",**k):
     hass.config.language=ny; hass.config.currency=pn
