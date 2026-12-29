@@ -21,7 +21,7 @@ jobs:
   hassfest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: home-assistant/actions/hassfest@master
 
   tests:
@@ -33,12 +33,12 @@ jobs:
         include:
           - home-assistant: "2025.8"  # the minimum in hacs.json
             python: "3.13"
-            packages: homeassistant==2025.8.0 pytest-homeassistant-custom-component==0.13.269
+            packages: homeassistant==2025.8.0 pytest-homeassistant-custom-component==0.13.269 pycares==4.10.0
           - home-assistant: newest
             python: "3.14"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - if: matrix.packages
@@ -56,7 +56,7 @@ jobs:
   receipt-reader:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: docker build -t reader autonaplo_ocr
       - run: docker run -d --name reader -p 8099:8099 reader
       - name: Read a sample receipt
@@ -74,7 +74,7 @@ jobs:
           curl -fsS --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:8099/
           for u in olvas "olvas?kozel=1"; do
             curl -fsS --data-binary @minta.jpg "http://127.0.0.1:8099/$u" | tee ki.json
-            grep -q "41,270" ki.json && grep -q "23 772" ki.json
+            grep -q "41,270" ki.json && grep -q -E "23 ?772" ki.json
           done
       - if: always()
         run: docker logs reader; docker stats --no-stream reader
