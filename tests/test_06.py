@@ -133,3 +133,40 @@ def test_lista_forditva():
 
     for ny in NYELVEK:
         assert not [b for t in SZEZON.values() for _, b in t if b not in betolt(ny)]
+
+
+OLAJFOLT = """---VEHICLES---
+id,make,model,year,licensePlate,vin,mileage,attributes
+1,Teszt,Kombi,2005,X,,3000,"[{""cimke"":""Tompított izzó"",""ertek"":""H7""},{""cimke"":""Gumiméret"",""ertek"":""195/65R15""}]"
+3,Proba,Motor,0,Y,,900,
+---SERVICES---
+id,vehicleId,description,date,mileage,cost,laborCost,partsCost,fixedCost,totalCost,note,cloudId
+1,1,Tankolás (40.08 liter) - Tele,2026-06-17T05:29:00.000,2000,24000.0,24000.0,0.0,0.0,24000.0,Vár - MOL · Teletank,
+2,1,Tankolás (20.00 liter),2026-06-20T05:29:00.000,2300,12000.0,0.0,0.0,0.0,0.0,Résztankolás,
+3,1,Tankolás (39.87 liter) - Tele - Benzin 95,2026-07-03T18:14:55.878400,3000,22647.0,0.0,0.0,0.0,0.0,MOL - Vár,
+4,1,Olajcsere,2026-07-04T00:00:00.000,3000,30000.0,10000.0,20000.0,0.0,30000.0,,
+5,1,Emlékeztető alap: Olajcsere,2026-07-04T00:00:00.000,3000,0.0,0.0,0.0,0.0,0.0,,
+6,1,Műszaki vizsga,2026-07-05T00:00:00.000,3000,25000.0,25000.0,0.0,0.0,25000.0,,
+7,3,Tankolás (8.00 liter) - Tele,2026-07-05T00:00:00.000,900,5000.0,0.0,0.0,0.0,0.0,Teletank,
+""".encode()
+
+
+def test_olajfolt():
+    r = csvfajl.beolvas(OLAJFOLT, "2026-12-31", "HUF", "Kombi")
+    assert r["forras"] == "Olajfolt" and r["jarmu"] == "1" and [a["db"] for a in r["autok"]] == [6, 1]
+    assert [(t["liter"], t["tele"], t["kut"]) for t in r["tankolas"]] == [(40.08, True, "MOL, Vár"), (20, False, ""), (39.87, True, "MOL, Vár")]
+    assert [(k["nev"], k["kat"], len(k.get("tetelek", []))) for k in r["koltseg"]] == [("Olajcsere", "szerviz", 2), ("Műszaki vizsga", "egyeb", 0)]
+    assert r["adatlap"] == {"tompitott": "H7", "megj": "Gumiméret: 195/65R15"}
+    assert csvfajl.beolvas(OLAJFOLT, "2026-12-31", "HUF", "Kombi", "3")["tankolas"][0]["liter"] == 8
+
+
+async def test_olajfolt_felvetel(hass):
+    n = (await fel(hass)).runtime_data
+    await n.ment("adatlap", {"tompitott": "H4"})
+    be = csvfajl.beolvas(OLAJFOLT, "2026-12-31")
+    assert n.importal(be, False)["adatlap"] == 1 and not n.adat["tankolas"]
+    n.importal(be, True)
+    assert n.auto["adatlap"] == {"tompitott": "H4", "megj": "Gumiméret: 195/65R15"} and len(n.adat["tankolas"]) == 3
+    assert n.importal(be, False)["tankolas"] == 0
+    await n.torol("import", "")
+    assert n.auto["adatlap"] == {"tompitott": "H4"} and not n.adat["tankolas"]
