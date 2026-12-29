@@ -13,9 +13,12 @@ Tankolás, költségek, szerviz-emlékeztetők és útnapló Home Assistantban, 
 - **Költségek:** üzemanyag, szerviz, biztosítás, parkolás, matrica és egyéb, választható időszakkal és havi részletezéssel.
 - **Emlékeztetők:** dátum vagy km szerint, amelyik előbb jön. Szól előre, egy héttel előtte, egy nappal előtte és lejáratkor. Ha kész, beállítja a következőt.
 - **Útnapló:** útvonal térképen, táv, idő és becsült üzemanyagköltség. Külön app nem kell hozzá.
+- **Több tételes szerviz:** egy szervizben több tétel, külön árral. Bejelölöd, mi készült el, és mindegyik emlékeztető a következő időpontra ugrik.
+- **Az autó adatai:** olaj, izzók, guminyomás, akkumulátor és ablaktörlő egy helyen, hogy a boltban kéznél legyen.
+- **Éves összegzés:** az év költsége, kilométere és fogyasztása az előző évhez mérve. A vételárral együtt azt is látod, mennyibe került eddig az autó.
 - **Kimutatások:** fogyasztás, literár, kutak, egy kilométer ára, napi, havi és éves átlagok, megtett út.
 - **Gumik:** szettek, profilmélység, futott km, csere és tárolási hely.
-- **Szerviztörténet PDF-ben**, például eladáshoz.
+- **Szerviztörténet PDF-ben**, például eladáshoz, a km-állások grafikonjával.
 - **Navigálás:** Waze vagy Google Maps indítása címre, zónára vagy benzinkútra.
 - **Parkolás:** az út végén elmenti, hol áll az autó, szól a lejárat előtt, és felveszi a fizetős parkolást.
 - **Import és export:** Fuelio-, Drivvo- és Spritmonitor-fájl vagy saját CSV átvétele előnézettel, ismétlések nélkül, visszavonhatóan. Mentés Fuelio formátumban.
@@ -38,6 +41,12 @@ Tankolás, költségek, szerviz-emlékeztetők és útnapló Home Assistantban, 
 type: custom:autonaplo-card
 auto: Golf   # csak akkor kell, ha több autód van
 ```
+
+A kártya magától bekerül a dashboard erőforrásai közé. Ha YAML-ban kezeled őket, és a kártya helyén „Configuration error” áll, add hozzá a `/autonaplo_fajlok/autonaplo-card.js` címet, típus: `module`. Telepítés után a telefonos appot zárd be és nyisd meg újra.
+
+## Átlagár
+
+Ha a beállításokban kiválasztasz egy üzemanyagár-szenzort, az aznapi tankolásnál látod, mennyivel fizettél az átlagár alatt vagy fölött, az éves összegzésben pedig az összeset. Olyan szenzort válassz, amelyik a te üzemanyagod árát mutatja. A régebbi tankolásokhoz nem számol ilyet.
 
 ## Útnapló
 
@@ -76,7 +85,7 @@ A fotók a `config/autonaplo_kepek` mappába kerülnek, a mentésnek is részei,
 
 ## Régi napló átvétele
 
-Az Autó oldalon koppints az **Import, export** csempére, és válaszd ki a fájlt. Mentés előtt látod, hány tankolást és költséget talált. Saját táblázatnál az első sor legyen a fejléc, például: `Dátum;Kilométeróra;Liter;Fizetve;Kút`. A pénznemet nem váltja át. Ár nélkül is megy, például egy régi füzetből: `Dátum;Kilométeróra;Liter`. Ilyenkor a fogyasztás kiszámolódik, a költség nem.
+Az Autó oldalon koppints az **Import, export** csempére, és válaszd ki a fájlt. Mentés előtt látod, hány tankolást és költséget talált. Saját táblázatnál az első sor legyen a fejléc, például: `Dátum;Kilométeróra;Liter;Fizetve;Kút`. A pénznemet nem váltja át. Ár nélkül is megy, például egy régi füzetből: `Dátum;Kilométeróra;Liter`. Ilyenkor a fogyasztás kiszámolódik, a költség nem. A tankolás és a szerviz egy táblázatban is lehet: `Dátum;Típus;Megnevezés;Kilométeróra;Liter;Összeg`, a szerviznél a liter üres marad.
 
 Az iratok fotói titkosítás nélkül a Home Assistant beállítási mappájában vannak, és minden bejelentkezett felhasználó megnyithatja őket. Az útnyilvántartás segédlet: adózáshoz egyeztesd a könyvelőddel, mit kér.
 
