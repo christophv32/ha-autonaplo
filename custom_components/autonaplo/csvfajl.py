@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import re
 import unicodedata
 import zipfile
@@ -154,10 +155,104 @@ def _igaz(s: str) -> bool:
     return _norm(s) in ("1", "10", "true", "yes", "y", "igen", "ja", "si", "sim", "tak", "full", "tele", "x")
 
 
-def beolvas(adat: bytes, ma: str, penznem: str = "HUF") -> dict:
+OLAJFOLT_TANK = re.compile(r"\s*(?:Tankolás|Töltés)\s*\(\s*([\d.,]+)\s*(liter|l|kWh)\s*\)(.*)", re.I)
+MARKAK = {"mol": "MOL", "omv": "OMV", "shell": "Shell", "orlen": "Orlen", "avia": "Avia", "auchan": "Auchan", "mpetrol": "M-Petrol", "mol benzinkut": "MOL", "eni": "Eni", "lukoil": "Lukoil"}
+
+
+def _olajfolt_kut(megj: str) -> str:
+    """„Győr - MOL · Teletank” és „MOL - Győr” ugyanaz a kút: „MOL, Győr”."""
+    r = [x.strip() for x in megj.split("·") if _norm(x) not in ("", "teletank", "resztankolas")]
+    if not r:
+        return ""
+    p = [x.strip() for x in re.split(r"\s-\s", r[0]) if x.strip() and _norm(x) != "nevtelen"]
+    kulcs = lambda x: _norm(x).removesuffix("benzinkut")  # noqa: E731
+    marka = next((x for x in p if kulcs(x) in MARKAK), None)
+    return ", ".join([MARKAK[kulcs(marka)], *(x for x in p if x is not marka)] if marka else p)[:80]
+
+
+def _olajfolt(szoveg: str, ma: str, penz, auto: str, jarmu: str | None) -> dict:
+    """Az Olajfolt CSV-mentése: ---VEHICLES--- és ---SERVICES--- szakasz, a tankolás a szervizek között."""
+    resz: dict[str, list[dict]] = {}
+    fej, most = None, None
+    for r in csv.reader(io.StringIO(szoveg, newline="")):
+        if not any(c.strip() for c in r):
+            continue
+        if m := re.fullmatch(r"---\s*(\w+)\s*---", r[0].strip()):
+            most, fej = resz.setdefault(m[1].upper(), []), None
+        elif most is not None and fej is None:
+            fej = [c.strip() for c in r]
+        elif most is not None:
+            most.append(dict(zip(fej, (c.strip() for c in r))))
+    sorok = resz.get("SERVICES", [])
+    autok = [{"id": v.get("id", ""), "nev": f"{v.get('make', '')} {v.get('model', '')}".strip()[:40] or "?", "db": sum(s.get("vehicleId") == v.get("id") for s in sorok)} for v in resz.get("VEHICLES", [])]
+    van = [a for a in autok if a["db"]]
+    if not van:
+        raise ValueError("Nem találtam benne tankolást vagy költséget.")
+    szavak = lambda x: {w for w in re.findall(r"\w+", x.casefold()) if len(w) > 1}  # noqa: E731
+    v = next((a for a in van if a["id"] == jarmu), None) or max(van, key=lambda a: (len(szavak(a["nev"]) & szavak(auto)), a["db"]))
+    tank, ktg, rossz, kwh = [], [], 0, False
+    for s in sorok:
+        if s.get("vehicleId") != v["id"]:
+            continue
+        leiras, nap = s.get("description", ""), s.get("date", "")[:10]
+        if _norm(leiras).startswith("emlekeztetoalap"):
+            continue  # az Olajfolt belső sora, nem elvégzett munka
+        try:
+            nap = date.fromisoformat(nap).isoformat()
+        except ValueError:
+            nap = ""
+        km, ossz = szam(s.get("mileage", "")), szam(s.get("cost", "")) or szam(s.get("totalCost", "")) or 0
+        km = round(km) if km and km > 0 else None
+        if not nap or nap > ma or ossz < 0:
+            rossz += 1
+        elif m := OLAJFOLT_TANK.match(leiras):
+            l = szam(m[1])
+            if not l or l > 500:
+                rossz += 1
+                continue
+            kwh = kwh or m[2].lower() == "kwh"
+            tank.append({"datum": nap, "km": km, "liter": round(l, 2), "osszeg": penz(ossz), "ar": kerek(ossz / l), "kut": _olajfolt_kut(s.get("note", "")), "tele": bool(re.search(r"\btele\b", m[3], re.I))})
+        elif leiras:
+            n = _norm(leiras)
+            kat = kategoria(leiras)
+            if kat == "egyeb" and not any(x in n for x in ("matrica", "ado", "muszaki", "vizsga", "vignette", "autopalya", "mosas")):
+                kat = "szerviz"
+            k = {"datum": nap, "kat": kat, "nev": leiras[:80], "osszeg": penz(ossz), "km": km}
+            tet = [{"nev": a, "osszeg": penz(x)} for a, b in (("Munkadíj", "laborCost"), ("Alkatrész", "partsCost"), ("Egyéb", "fixedCost")) if (x := szam(s.get(b, "")) or 0) > 0]
+            if len(tet) > 1 and abs(sum(t["osszeg"] for t in tet) - k["osszeg"]) < 1:
+                k["tetelek"] = tet
+            ktg.append(k)
+        else:
+            rossz += 1
+    nyers = next((x for x in resz["VEHICLES"] if x.get("id") == v["id"]), {})
+    lap, egyeb = {}, []
+    try:
+        jell = json.loads(nyers.get("attributes") or "[]")
+    except ValueError:
+        jell = []
+    for j in jell if isinstance(jell, list) else []:
+        c, e = (str(j.get(x) or "").strip() for x in ("cimke", "ertek")) if isinstance(j, dict) else ("", "")
+        n = _norm(c)
+        k = next((b for a, b in (("tompitott", "tompitott"), ("tavolsagi", "tavolsagi"), ("olajmenny", "olajl"), ("olaj", "olaj"), ("akku", "akku"), ("lapat", "lapat"), ("nyomatek", "nyomatek"), ("hutofolyadek", "huto")) if a in n), None)
+        if e and k and k not in lap:
+            lap[k] = e[:60]
+        elif c and e:
+            egyeb.append(f"{c}: {e}")
+    if egyeb:
+        lap["megj"] = "; ".join(egyeb)[:300]
+    figy = [("Kihagyott sorok hiányzó vagy hibás dátum vagy mennyiség miatt: {0}.", rossz)] if rossz else []
+    if x := sum(1 for t in tank if not t["osszeg"]):
+        figy.append(("Bejegyzések ár nélkül: {0}. Ezeket nullával veszem fel.", x))
+    return {"forras": "Olajfolt", "kwh": kwh, "tankolas": tank, "koltseg": ktg, "figyelmeztetes": figy, "autok": van, "jarmu": v["id"], "adatlap": lap}
+
+
+def beolvas(adat: bytes, ma: str, penznem: str = "HUF", auto: str = "", jarmu: str | None = None) -> dict:
     """Bejegyzések és figyelmeztetések. Amit nem ért biztosan, kihagyja és megszámolja."""
     penz = lambda x: round(x) if penznem == "HUF" else round(x, 2)  # noqa: E731
-    reszek = _reszek(_szoveg(adat))
+    szoveg = _szoveg(adat)
+    if re.search(r'^"?---\s*VEHICLES\s*---', szoveg[:2000], re.M) and re.search(r'^"?---\s*SERVICES\s*---', szoveg, re.M):
+        return _olajfolt(szoveg, ma, penz, auto, jarmu)
+    reszek = _reszek(szoveg)
     nevek = [_norm(r[0]) for r in reszek]
     forras = "Fuelio" if "log" in nevek else "Drivvo" if any(x.startswith("refuel") for x in nevek) else "Spritmonitor" if any("tankart" in map(_norm, r[1]) for r in reszek) else "CSV"
     kat_nev = dict(FUELIO_KAT)

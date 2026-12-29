@@ -377,6 +377,10 @@ class Naplo:
             if i := self.adat["import"]:
                 for k in ("tankolas", "toltes", "koltseg"):
                     self.adat[k] = [x for x in self.adat[k] if x.get("import") != i["id"]]
+                a = self.adat["auto"].get("adatlap", {})
+                for k, v in i.get("adatlap", {}).items():
+                    if a.get(k) == v:
+                        a.pop(k)
             self.adat["import"] = None
             self.valtozott()
             return
@@ -412,11 +416,14 @@ class Naplo:
         if x := sum(1 for s in egyutt["sorok"] if s["km_hiba"]):
             figy.append(self.t("Bejegyzések, ahol a km kevesebb az előzőnél: {0}. Ezek nem számítanak a fogyasztásba, a listában pirosak lesznek.", x))
         ki = {"forras": be["forras"], "tankolas": len(uj[en]), "kwh": en == "toltes", "koltseg": len(uj["koltseg"]), "volt": volt, "tol": nap[0] if nap else None, "ig": nap[-1] if nap else None,
-              "ft": sum(x["osszeg"] for k in uj for x in uj[k]), "atlag": egyutt["atlag"], "figyelmeztetes": figy, "minta": sorted(uj[en], key=lambda x: x["datum"])[-3:][::-1]}
+              "ft": sum(x["osszeg"] for k in uj for x in uj[k]), "atlag": egyutt["atlag"], "figyelmeztetes": figy, "autok": be.get("autok", []), "jarmu": be.get("jarmu"), "minta": sorted(uj[en], key=lambda x: x["datum"])[-3:][::-1]}
+        lap = {k: v for k, v in be.get("adatlap", {}).items() if k in ADATLAP and not self.adat["auto"].get("adatlap", {}).get(k)}
+        ki["adatlap"] = len(lap)
         if ment and nap:
+            self.adat["auto"]["adatlap"] = {**self.adat["auto"].get("adatlap", {}), **lap}
             for k in uj:
                 self.adat[k].extend({"id": uuid4().hex[:12], "import": azon, **x} for x in uj[k])
-            self.adat["import"] = {"id": azon, "forras": be["forras"], "db": ki["tankolas"] + ki["koltseg"], "mikor": dt_util.now().date().isoformat()}
+            self.adat["import"] = {"id": azon, "forras": be["forras"], "db": ki["tankolas"] + ki["koltseg"], "mikor": dt_util.now().date().isoformat(), "adatlap": lap}
             self.valtozott()
         return ki
 

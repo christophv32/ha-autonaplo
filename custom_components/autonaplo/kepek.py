@@ -184,7 +184,7 @@ class ImportView(_Alap):
         request._client_max_size = MAX  # noqa: SLF001
         adat = await request.read()
         try:
-            be = await request.app[KEY_HASS].async_add_executor_job(csvfajl.beolvas, adat, dt_util.now().date().isoformat(), n.t.penznem)
+            be = await request.app[KEY_HASS].async_add_executor_job(csvfajl.beolvas, adat, dt_util.now().date().isoformat(), n.t.penznem, n.auto["nev"], request.query.get("jarmu"))
         except (ValueError, csv.Error) as h:
             return self.json_message(n.t(str(h) if isinstance(h, ValueError) else "Ezt a fájlt nem tudom CSV-ként olvasni."), HTTPStatus.BAD_REQUEST)
         return self.json(n.importal(be, request.query.get("ment") == "1"))
