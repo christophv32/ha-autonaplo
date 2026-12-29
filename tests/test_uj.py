@@ -36,7 +36,7 @@ async def test_pdf(hass,hass_client):
     e=await fel(hass); n=e.runtime_data; c=await hass_client()
     for i in range(45): await n.ment("koltseg",{"kat":"szerviz","nev":["Olajcsere és szűrők","Időszakos szerviz, őrlő hang 🚗","Hosszú megnevezés "+"árvíztűrő tükörfúrógép "*2][i%3],"osszeg":30000+i*1000,"km":200000-i*1000,"datum":f"{2026-i//10}-0{1+i%9}-12"})
     await n.ment("oraallas",{"km":248960,"datum":"2026-12-20"}); await n.ment("gumi",{"nev":"Téli szett","evszak":"teli","be":"6,2".replace(",","."),"je":6.1,"bh":7,"jh":6.9,"fent":True,"meret":"195/65 R15"})
-    r=await c.get(f"/api/autonaplo/{e.entry_id}/szerviztortenet.pdf"); b=await r.read(); assert r.status==200 and b[:4]==b"%PDF"; Path("/home/claude/promo/minta.pdf").write_bytes(b)
+    r=await c.get(f"/api/autonaplo/{e.entry_id}/szerviztortenet.pdf"); b=await r.read(); assert r.status==200 and b[:4]==b"%PDF"
     assert (await c.get(f"/api/autonaplo/{e.entry_id}/szerviztortenet.pdf?koltseg=0")).status==200
 async def test_gumi(hass):
     e=await fel(hass); n=e.runtime_data; await n.ment("oraallas",{"km":10000,"datum":"2026-01-01"})
