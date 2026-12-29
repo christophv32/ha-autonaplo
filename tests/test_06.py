@@ -170,3 +170,40 @@ async def test_olajfolt_felvetel(hass):
     assert n.importal(be, False)["tankolas"] == 0
     await n.torol("import", "")
     assert n.auto["adatlap"] == {"tompitott": "H4"} and not n.adat["tankolas"]
+
+
+def test_km_akkor():
+    from custom_components.autonaplo.logika import km_akkor
+
+    a = {"tankolas": [{"datum": "2026-10-08", "km": 1000}, {"datum": "2026-10-18", "km": 1500}], "koltseg": [{"datum": "2026-10-10", "km": 9000}]}
+    assert km_akkor(a, "2026-10-13", "2026-12-29", 5000) == 1250  # az elírt 9000 nem zavar
+    assert km_akkor(a, "2026-10-18", "2026-12-29", 5000) == 1500
+    assert km_akkor(a, "2026-10-01", "2026-12-29", 5000) is None
+    assert km_akkor(a, "2026-12-29", "2026-12-29", 5000) == 5000
+    assert km_akkor({}, "2026-10-01", "2026-12-29", None) is None
+
+
+async def test_gumi_utolag(hass, freezer):
+    """Régebben felkerült gumi: a dátumból számolt km-től megy, és utólag javítható."""
+    freezer.move_to("2026-12-29 12:00:00+00:00")
+    n = (await fel(hass)).runtime_data
+    for d, km in (("2026-10-08", 1000), ("2026-10-18", 1500), ("2026-12-15", 4500)):
+        await n.ment("tankolas", {"liter": 40, "osszeg": 24000, "km": km, "datum": d})
+    await n.ment("gumi", {"nev": "Téli", "evszak": "teli", "fent": True, "km_eddig": 3000})  # a régi hiba: mától számol
+    g = n.osszes()["gumi"]
+    assert g["szettek"][0]["szezon_km"] == 0 and g["szettek"][0]["km_ossz"] == 3000
+    azon = g["szettek"][0]["id"]
+    await n.ment("gumi", {"id": azon, "nev": "Téli", "evszak": "teli", "fent_datum": "2026-10-13", "fent_km": "", "km_eddig": ""})
+    g = n.osszes()["gumi"]
+    assert (g["fent_km"], g["fent_becsult"], g["szettek"][0]["szezon_km"], g["szettek"][0]["km_ossz"]) == (1250, True, 3250, 3250)
+    await n.ment("gumi", {"id": azon, "nev": "Téli", "evszak": "teli", "fent_datum": "2026-10-13", "fent_km": 1300, "km_eddig": 100})
+    g = n.osszes()["gumi"]
+    assert (g["fent_km"], g["fent_becsult"], g["szettek"][0]["km_ossz"]) == (1300, False, 3300)
+    # csere a szerviznaplóból, két héttel korábbi dátummal
+    await n.ment("gumi", {"nev": "Nyári", "evszak": "nyari"})
+    ny = n.adat["gumi"]["szettek"][1]["id"]
+    await n.ment("koltseg", {"kat": "szerviz", "nev": "Gumizás", "osszeg": 9000, "datum": "2026-12-15", "szett": ny})
+    s = {x["id"]: x for x in n.osszes()["gumi"]["szettek"]}
+    assert s[ny]["fent"] and s[azon]["km_ossz"] == 100 + 4500 - 1300 and len(n.adat["koltseg"]) == 1
+    await n.gumicsere(azon, {"datum": "2026-12-15", "km": ""})
+    assert n.adat["gumi"]["fent"] == azon and n.adat["gumi"]["fent_km"] == 4500
