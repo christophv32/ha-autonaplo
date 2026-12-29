@@ -550,5 +550,6 @@
 "Mind a {0} felvétele": "Alle {0} übernehmen",
 "Az üzemanyag kedvezményét levontam: {0}.": "Kraftstoffrabatt abgezogen: {0}.",
 "Kedvezmény is van a blokkon, de nem tudtam biztosan levonni. Az üzemanyag fizetett árát írd be.": "Auf dem Beleg ist ein Rabatt, den ich nicht sicher abziehen konnte. Trage den bezahlten Kraftstoffbetrag ein.",
-"A blokkon {0} {1} áll. Írd be az árfolyamot, és átváltom.": "Auf dem Beleg stehen {0} {1}. Gib den Wechselkurs ein, dann rechne ich um."
+"A blokkon {0} {1} áll. Írd be az árfolyamot, és átváltom.": "Auf dem Beleg stehen {0} {1}. Gib den Wechselkurs ein, dann rechne ich um.",
+"Ez az első óraállás, nincs mihez hasonlítanom. Nézd meg, jól olvastam-e.": "Das ist der erste Kilometerstand, ich habe keinen Vergleich. Prüfe, ob ich richtig gelesen habe."
 }

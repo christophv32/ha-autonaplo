@@ -550,5 +550,6 @@
 "Mind a {0} felvétele": "Add all {0}",
 "Az üzemanyag kedvezményét levontam: {0}.": "Fuel discount deducted: {0}.",
 "Kedvezmény is van a blokkon, de nem tudtam biztosan levonni. Az üzemanyag fizetett árát írd be.": "There is a discount on the receipt, but I could not deduct it reliably. Enter the amount paid for the fuel.",
-"A blokkon {0} {1} áll. Írd be az árfolyamot, és átváltom.": "The receipt says {0} {1}. Enter the exchange rate and I will convert it."
+"A blokkon {0} {1} áll. Írd be az árfolyamot, és átváltom.": "The receipt says {0} {1}. Enter the exchange rate and I will convert it.",
+"Ez az első óraállás, nincs mihez hasonlítanom. Nézd meg, jól olvastam-e.": "This is the first odometer reading, so I have nothing to compare it with. Check that I read it correctly."
 }

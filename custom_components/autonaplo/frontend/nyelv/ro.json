@@ -550,5 +550,6 @@
 "Mind a {0} felvétele": "Adaugă toate ({0})",
 "Az üzemanyag kedvezményét levontam: {0}.": "Reducerea la carburant a fost scăzută: {0}.",
 "Kedvezmény is van a blokkon, de nem tudtam biztosan levonni. Az üzemanyag fizetett árát írd be.": "Pe bon există o reducere, dar nu am putut să o scad sigur. Introdu suma plătită pentru carburant.",
-"A blokkon {0} {1} áll. Írd be az árfolyamot, és átváltom.": "Pe bon scrie {0} {1}. Introdu cursul și fac conversia."
+"A blokkon {0} {1} áll. Írd be az árfolyamot, és átváltom.": "Pe bon scrie {0} {1}. Introdu cursul și fac conversia.",
+"Ez az első óraállás, nincs mihez hasonlítanom. Nézd meg, jól olvastam-e.": "Este primul kilometraj, nu am cu ce să-l compar. Verifică dacă am citit corect."
 }

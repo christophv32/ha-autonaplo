@@ -550,5 +550,6 @@
 "Mind a {0} felvétele": "Pridať všetky ({0})",
 "Az üzemanyag kedvezményét levontam: {0}.": "Zľava na palivo je odpočítaná: {0}.",
 "Kedvezmény is van a blokkon, de nem tudtam biztosan levonni. Az üzemanyag fizetett árát írd be.": "Na bločku je zľava, ale nedokázal som ju spoľahlivo odpočítať. Zadaj sumu zaplatenú za palivo.",
-"A blokkon {0} {1} áll. Írd be az árfolyamot, és átváltom.": "Na bločku je {0} {1}. Zadaj kurz a prepočítam to."
+"A blokkon {0} {1} áll. Írd be az árfolyamot, és átváltom.": "Na bločku je {0} {1}. Zadaj kurz a prepočítam to.",
+"Ez az első óraállás, nincs mihez hasonlítanom. Nézd meg, jól olvastam-e.": "Toto je prvý stav km, nemám ho s čím porovnať. Skontroluj, či som čítal správne."
 }

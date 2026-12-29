@@ -550,5 +550,6 @@
 "Mind a {0} felvétele": "Dodaj sva ({0})",
 "Az üzemanyag kedvezményét levontam: {0}.": "Popust na gorivo je odbijen: {0}.",
 "Kedvezmény is van a blokkon, de nem tudtam biztosan levonni. Az üzemanyag fizetett árát írd be.": "Na računu postoji popust, ali nisam mogao pouzdano da ga odbijem. Unesi iznos plaćen za gorivo.",
-"A blokkon {0} {1} áll. Írd be az árfolyamot, és átváltom.": "Na računu piše {0} {1}. Unesi kurs i preračunaću."
+"A blokkon {0} {1} áll. Írd be az árfolyamot, és átváltom.": "Na računu piše {0} {1}. Unesi kurs i preračunaću.",
+"Ez az első óraállás, nincs mihez hasonlítanom. Nézd meg, jól olvastam-e.": "Ovo je prvo stanje kilometraže, nemam sa čim da uporedim. Proveri da li sam dobro pročitao."
 }
