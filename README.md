@@ -52,19 +52,23 @@ Ha elfelejted lezárni, az út 20 perc mozdulatlanság után magától véget é
 ## Blokkfotó
 
 1. **Settings → Apps** (korábban Add-ons) → **App store** → ⋮ → **Repositories**: add hozzá ugyanezt a címet, `https://github.com/christophv32/ha-autonaplo`. Utána telepítsd és indítsd el az **Autónapló blokkolvasó** kiegészítőt. A telepítés percekig tarthat. 64 bites gép és kb. 600 MB szabad memória kell hozzá, és Home Assistant OS vagy Supervised rendszer.
-2. Ha ugyanazon a gépen fut, nincs más teendő. Ha máshol, add meg a címét az integráció beállításaiban.
+2. Ha ugyanazon a gépen fut, nincs más teendő. Frissítéskor a kiegészítőt is frissítsd, ne csak az integrációt. Ha máshol, add meg a címét az integráció beállításaiban.
 
 A fotó a saját gépedet nem hagyja el, ezért a saját blokkjaidon nem kell semmit kitakarnod.
 
 | Kút | Valódi blokkon kipróbálva |
 | --- | --- |
-| MOL | igen, Move-kedvezménnyel is |
-| OMV | igen, kedvezményes blokkot még nem láttam |
+| MOL | igen, Move-kedvezménnyel és védett árral is |
+| OMV | igen, hatósági árral is |
 | Orlen | igen, kedvezménnyel is |
 | Auchan (MH Benzinkutak) | igen |
-| M-Petrol | igen |
+| M-Petrol | igen, automatával is |
+| Shell | igen |
+| MÁV-kutak és kisebb, független kutak | igen, több különböző |
 | JET, Ausztria | igen, euróban |
-| Shell és mások | még nem |
+| Más | ha a liter, a literár és az összeg rajta van, jó eséllyel |
+
+**Kilométeróra:** digitális kijelzőn, nappal és sötétben is kipróbálva, egy autótípuson. Fotózz közelről, élesen. Ha nem biztos a számban, üresen hagyja, és kézzel írod be. Mutatós vagy görgős számlálót még nem láttam.
 
 Az üzemanyagra adott kedvezményt levonja, a bolti tételeket kihagyja. Ha valamiben nem biztos, szól. A kézírást nem olvassa.
 
