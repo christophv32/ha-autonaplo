@@ -605,5 +605,8 @@
 "vételár": "preț de cumpărare",
 "mai érték": "valoarea de azi",
 "Nyelv": "Limbă",
-"Automatikus": "Automat"
+"Automatikus": "Automat",
+"Több jármű van a fájlban. Melyiket vegyem át ide: {0}?": "Fișierul conține mai multe vehicule. Pe care să-l import în {0}?",
+"Az autó adatai közé is átveszek: {0}.": "Import și datele mașinii: {0}.",
+"Fuelio, Olajfolt, Drivvo, Spritmonitor vagy saját táblázat CSV-ben. A Fuelio ZIP-mentése is jó. Előbb megmutatom, mit találtam.": "CSV din Fuelio, Olajfolt, Drivvo, Spritmonitor sau tabelul tău. Merge și copia ZIP din Fuelio. Întâi îți arăt ce am găsit."
 }

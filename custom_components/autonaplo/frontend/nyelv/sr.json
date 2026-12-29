@@ -605,5 +605,8 @@
 "vételár": "kupovna cena",
 "mai érték": "današnja vrednost",
 "Nyelv": "Jezik",
-"Automatikus": "Automatski"
+"Automatikus": "Automatski",
+"Több jármű van a fájlban. Melyiket vegyem át ide: {0}?": "U fajlu je više vozila. Koje da preuzmem u {0}?",
+"Az autó adatai közé is átveszek: {0}.": "Preuzimam i podatke o autu: {0}.",
+"Fuelio, Olajfolt, Drivvo, Spritmonitor vagy saját táblázat CSV-ben. A Fuelio ZIP-mentése is jó. Előbb megmutatom, mit találtam.": "CSV iz aplikacija Fuelio, Olajfolt, Drivvo, Spritmonitor ili tvoje tabele. Može i Fuelio ZIP kopija. Prvo ću pokazati šta sam našao."
 }
