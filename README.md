@@ -21,7 +21,7 @@ Tankolás, költségek, szerviz-emlékeztetők és útnapló Home Assistantban, 
 - **Szerviztörténet PDF-ben**, például eladáshoz, a km-állások grafikonjával.
 - **Navigálás:** Waze vagy Google Maps indítása címre, zónára vagy benzinkútra.
 - **Parkolás:** az út végén elmenti, hol áll az autó, szól a lejárat előtt, és felveszi a fizetős parkolást.
-- **Import és export:** Fuelio-, Drivvo- és Spritmonitor-fájl vagy saját CSV átvétele előnézettel, ismétlések nélkül, visszavonhatóan. Mentés Fuelio formátumban.
+- **Import és export:** Fuelio-, Olajfolt-, Drivvo- és Spritmonitor-fájl vagy saját CSV átvétele előnézettel, ismétlések nélkül, visszavonhatóan. Mentés Fuelio formátumban.
 - **Kesztyűtartó:** biztosítás, forgalmi, garancia fotóval és lejárattal.
 - **Elektromos és plug-in hibrid:** kWh-s fogyasztás, otthoni áramár, töltések számlából, levélből vagy a fali töltő mérőjéből.
 - **Értesítések:** havi összefoglaló, fogy az üzemanyag, tartósan megugrott a fogyasztás.
@@ -85,7 +85,7 @@ A fotók a `config/autonaplo_kepek` mappába kerülnek, a mentésnek is részei,
 
 ## Régi napló átvétele
 
-Az Autó oldalon koppints az **Import, export** csempére, és válaszd ki a fájlt. Mentés előtt látod, hány tankolást és költséget talált. Saját táblázatnál az első sor legyen a fejléc, például: `Dátum;Kilométeróra;Liter;Fizetve;Kút`. A pénznemet nem váltja át. Ár nélkül is megy, például egy régi füzetből: `Dátum;Kilométeróra;Liter`. Ilyenkor a fogyasztás kiszámolódik, a költség nem. A tankolás és a szerviz egy táblázatban is lehet: `Dátum;Típus;Megnevezés;Kilométeróra;Liter;Összeg`, a szerviznél a liter üres marad.
+Az Autó oldalon koppints az **Import, export** csempére, és válaszd ki a fájlt. Mentés előtt látod, hány tankolást és költséget talált. Az Olajfolt mentésében több jármű is lehet, ott kiválasztod, melyik kerüljön ehhez az autóhoz; az izzók és a többi autóadat is átjön. Saját táblázatnál az első sor legyen a fejléc, például: `Dátum;Kilométeróra;Liter;Fizetve;Kút`. A pénznemet nem váltja át. Ár nélkül is megy, például egy régi füzetből: `Dátum;Kilométeróra;Liter`. Ilyenkor a fogyasztás kiszámolódik, a költség nem. A tankolás és a szerviz egy táblázatban is lehet: `Dátum;Típus;Megnevezés;Kilométeróra;Liter;Összeg`, a szerviznél a liter üres marad.
 
 Az iratok fotói titkosítás nélkül a Home Assistant beállítási mappájában vannak, és minden bejelentkezett felhasználó megnyithatja őket. Az útnyilvántartás segédlet: adózáshoz egyeztesd a könyvelőddel, mit kér.
 
