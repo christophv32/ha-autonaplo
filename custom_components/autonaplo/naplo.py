@@ -21,7 +21,7 @@ from homeassistant.util import dt as dt_util
 from . import csvfajl
 from . import logika as L
 from .kepek import AZON, mappa, pdf_szoveg
-from .nyelv import Hiba, Szotar, betolt
+from .nyelv import NYELVEK, Hiba, Szotar, betolt
 from .const import CONF_AR, CONF_KM, CONF_MOBIL, CONF_TOLTO, ERTESITESEK, HAJTASOK, CONF_ERTESITES, CONF_KOVETO, CONF_NEV, CONF_PONTOK_NAP, CONF_RENDSZAM, CONF_WAZE_REGIO, DOMAIN, IRATOK, JEL, KATEGORIAK, ADATLAP, KEREKEK, SZEZON, TIPUSOK, UTCEL
 
 _LOG = logging.getLogger(__name__)
@@ -87,10 +87,12 @@ class Naplo:
         return {"nev": self.opcio[CONF_NEV], "rendszam": self.opcio.get(CONF_RENDSZAM, ""), **self.adat.get("auto", {})}
 
     async def betolt(self) -> None:
-        ny = self.hass.config.language
-        self.t = Szotar(await self.hass.async_add_executor_job(betolt, ny), ny, self.hass.config.currency)
         self.adat = await self._tar.async_load() or {}
         self.adat.setdefault("auto", {"tipus": "hatch", "szin": "#1d4f9c"})
+        if "nyelv" not in self.adat["auto"]:
+            # új autó a többi nyelvén indul
+            self.adat["auto"]["nyelv"] = next((n.adat["auto"].get("nyelv") for n in self._mind() if n is not self), None)
+        await self._szotar()
         for k in LISTAK:
             self.adat.setdefault(k, [])
         self.adat.setdefault("gumi", {"szettek": [], "fent": None})
@@ -104,6 +106,14 @@ class Naplo:
         await self.hass.async_add_executor_job(self._arva_kepek)
         if f := self.adat.get("folyamatban"):
             self.ut = L.Utepito(f["kezd"], f["pontok"])
+
+    def _mind(self) -> list[Naplo]:
+        return [e.runtime_data for e in self.hass.config_entries.async_loaded_entries(DOMAIN)]
+
+    async def _szotar(self) -> None:
+        """A kártyán választott nyelv, különben a Home Assistant nyelve."""
+        ny = self.adat["auto"].get("nyelv") or self.hass.config.language
+        self.t = Szotar(await self.hass.async_add_executor_job(betolt, ny), ny, self.hass.config.currency)
 
     def _arva_kepek(self) -> None:
         """Feltöltött, de el nem mentett vagy törölt bejegyzéshez tartozó fotók eltakarítása."""
@@ -264,6 +274,13 @@ class Naplo:
             if len(szin) == 7 and szin[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in szin[1:]):
                 self.adat["auto"]["szin"] = szin.lower()
             self.valtozott()
+            return {"figyelmeztetes": None}
+        if fajta == "nyelv":
+            ny = d.get("nyelv") if d.get("nyelv") in ("hu", *NYELVEK) else None
+            for n in {id(x): x for x in (self, *self._mind())}.values():
+                n.adat["auto"]["nyelv"] = ny
+                await n._szotar()
+                n.valtozott()
             return {"figyelmeztetes": None}
         if fajta == "adatlap":
             self.adat["auto"]["adatlap"] = {k: x for k in ADATLAP if (x := _szoveg(d.get(k), 300 if k == "megj" else 60))}
@@ -429,7 +446,7 @@ class Naplo:
         for sz, tetelek in SZEZON.items():
             kesz = l["kesz"].get(k[sz], [])
             jo = fent and fent["evszak"] in ({"tel": "teli", "nyar": "nyari"}[sz], "negy") and fent["min_profil"] is not None and fent["min_profil"] >= (4 if sz == "tel" else 3)
-            ki[sz] = {"ev": k[sz][:4], "tetelek": [{"id": a, "nev": self.t(b), "kesz": a in kesz or (a == "gumi" and bool(jo)), "auto": a == "gumi" and bool(jo)} for a, b in tetelek]
+            ki[sz] = {"ev": k[sz][:4], "tetelek": [{"id": a, "nev": b, "kesz": a in kesz or (a == "gumi" and bool(jo)), "auto": a == "gumi" and bool(jo)} for a, b in tetelek]
                       + [{"id": s["id"], "nev": s["nev"], "kesz": s["id"] in kesz, "sajat": True} for s in l["sajat"] if s["evszak"] == sz]}
         return ki
 
