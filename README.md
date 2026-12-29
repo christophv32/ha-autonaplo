@@ -29,6 +29,7 @@ Tankolás, költségek, szerviz-emlékeztetők és útnapló Home Assistantban, 
 - **Szezonális lista** tél és nyár előtt, saját tételekkel.
 - **Útnyilvántartás:** céges és magánutak, havi összesítés, letöltés Excelhez.
 - **Az autód képe:** választható karosszéria és szín.
+- **Telefonon teljes képernyő:** ha a kártya egyedül van egy *Panel (single card)* nézetben, telefonon magától kitölti a képernyőt.
 
 ## Telepítés
 
