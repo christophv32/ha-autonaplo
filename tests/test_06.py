@@ -1,0 +1,113 @@
+"""0.6: több tételes szerviz, adatlap, átlagár, erőforrás."""
+from custom_components.autonaplo import csvfajl
+from custom_components.autonaplo.const import VERZIO
+from custom_components.autonaplo.nyelv import Szotar
+from custom_components.autonaplo.pdf import keszit
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+
+from .test_ha import fel
+
+KARTYA = "/autonaplo_fajlok/autonaplo-card.js"
+
+
+async def test_tobb_tetel(hass):
+    n = (await fel(hass)).runtime_data
+    await n.ment("oraallas", {"km": 100000, "datum": "2026-01-01"})
+    for nev, km in (("Olajcsere", 15000), ("Levegőszűrő", 30000), ("Műszaki", None)):
+        await n.ment("emlekezteto", {"nev": nev, "datum": "2026-02-01", "ismet_km": km, "ismet_ho": 12 if km else None})
+    a, b, c = (e["id"] for e in n.adat["emlekezteto"])
+    await n.ment("koltseg", {"kat": "szerviz", "nev": "", "km": 101000, "datum": "2026-02-01", "osszeg": "", "kesz": [a, b, "nincs"],
+                             "tetelek": [{"nev": "Olaj", "osszeg": 30000}, {"nev": "Szűrő", "osszeg": 5000.4}, {"nev": "", "osszeg": 9}, "x"]})
+    k = n.adat["koltseg"][0]
+    assert k["osszeg"] == 35000 and k["nev"] == "Olaj, Szűrő" and len(k["tetelek"]) == 2
+    e = {x["id"]: x for x in n.adat["emlekezteto"]}
+    assert e[a]["km"] == 116000 and e[b]["km"] == 131000 and e[a]["datum"] == "2027-02-01" and e[c]["datum"] == "2026-02-01"
+    # módosításnál a teendők nem lépnek tovább, a beírt végösszeg megmarad
+    await n.ment("koltseg", {**k, "osszeg": 40000, "kesz": [a]})
+    assert n.adat["koltseg"][0]["osszeg"] == 40000 and {x["id"]: x for x in n.adat["emlekezteto"]}[a]["km"] == 116000
+    # a nem ismétlődő teendő lekerül
+    await n.elvegez(c, {"osszeg": 1})
+    assert c not in {x["id"] for x in n.adat["emlekezteto"]}
+    cs = csvfajl.fuelio(n.auto, [], n.adat["koltseg"])
+    assert "Olaj, Szűrő" in cs and csvfajl.beolvas(cs.encode(), "2026-12-31")["koltseg"][0]["osszeg"] == 40000
+    for i in range(3):
+        await n.ment("tankolas", {"liter": 40, "osszeg": 24000, "km": 102000 + i * 500, "datum": f"2026-0{i + 3}-01"})
+    assert keszit(n.osszes(), True, Szotar({}, "hu", "HUF"))[:4] == b"%PDF"
+
+
+async def test_adatlap_es_vetelar(hass):
+    n = (await fel(hass)).runtime_data
+    await n.ment("adatlap", {"olaj": " 5W-30 ", "akku": "", "idegen": "x"})
+    await n.ment("auto", {"vetelar": 1500000, "mai_ertek": None})
+    assert n.auto["adatlap"] == {"olaj": "5W-30"} and n.auto["vetelar"] == 1500000 and n.osszes()["auto"]["mai_ertek"] is None
+
+
+async def test_atlagar(hass):
+    hass.states.async_set("sensor.benzin", "600")
+    n = (await fel(hass, ar_szenzor="sensor.benzin")).runtime_data
+    ma = dt_util.now().date().isoformat()
+    await n.ment("tankolas", {"liter": 40, "osszeg": 23200, "km": 1000})
+    await n.ment("tankolas", {"liter": 40, "osszeg": 23200, "km": 500, "datum": "2026-01-01"})
+    await n.ment("tankolas", {"liter": 10, "osszeg": 23200, "km": 1100})
+    assert [t.get("piac") for t in n.adat["tankolas"]] == [600, None, None]
+    hass.states.async_set("sensor.benzin", "650")
+    t = n.adat["tankolas"][0]
+    await n.ment("tankolas", {**t, "osszeg": 24000, "datum": ma})
+    assert n.adat["tankolas"][0]["piac"] == 600
+
+
+async def test_evzaro(hass, freezer):
+    freezer.move_to("2027-01-02 09:00:00+00:00")
+    n = (await fel(hass)).runtime_data
+    kapott = []
+
+    async def fog(x):
+        kapott.append(x)
+
+    n._ertesit = fog
+    await n.ment("koltseg", {"kat": "egyeb", "nev": "x", "osszeg": 1000, "datum": "2026-03-01"})
+    await n.ment("koltseg", {"kat": "egyeb", "nev": "y", "osszeg": 500, "datum": "2026-12-01"})
+    await n.havi_osszefoglalo()
+    assert "Az egész év: 1500 Ft" in kapott[0].replace("\u00a0", "").replace("1 500", "1500").replace("1500Ft", "1500 Ft")
+
+
+async def test_eroforras(hass, hass_storage):
+    """A kártya bekerül az erőforrások közé, a többi kártya közben megmarad."""
+    hass_storage["lovelace_resources"] = {"version": 1, "minor_version": 1, "key": "lovelace_resources", "data": {"items": [
+        {"id": "a", "type": "module", "url": "/hacsfiles/mas.js"}, {"id": "b", "type": "module", "url": f"{KARTYA}?v=0.1"}, {"id": "c", "type": "module", "url": f"{KARTYA}?v=0.2"}]}}
+    assert await async_setup_component(hass, "lovelace", {})
+    e = await fel(hass)
+    r = hass.data["lovelace"].resources
+    assert sorted(x["url"] for x in r.async_items()) == [f"{KARTYA}?v={VERZIO}", "/hacsfiles/mas.js"]
+    m = await fel(hass)
+    assert len(r.async_items()) == 2
+    await hass.config_entries.async_remove(e.entry_id)
+    assert len(r.async_items()) == 2
+    await hass.config_entries.async_remove(m.entry_id)
+    assert [x["url"] for x in r.async_items()] == ["/hacsfiles/mas.js"]
+
+
+async def test_eroforras_yaml(hass):
+    """YAML-módban marad a régi betöltés."""
+    from homeassistant.components.lovelace import const
+
+    kulcs = "resource_mode" if hasattr(const, "CONF_RESOURCE_MODE") else "mode"
+    assert await async_setup_component(hass, "lovelace", {"lovelace": {kulcs: "yaml", "resources": []}})
+    await fel(hass)
+    assert any(KARTYA in u for u in hass.data["frontend_extra_module_url"].urls)
+
+
+def test_vegyes_csv():
+    r = csvfajl.beolvas("Dátum;Típus;Megnevezés;Km;Liter;Összeg\n2026-01-02;Tankolás;MOL;1000;40;24000\n2026-01-05;Szerviz;Olajcsere;1100;;35000\n2026-01-06;Egyéb;;1100;;\n".encode(), "2026-12-31")
+    assert len(r["tankolas"]) == 1 and r["koltseg"] == [{"datum": "2026-01-05", "kat": "szerviz", "nev": "Olajcsere", "osszeg": 35000, "km": 1100}]
+
+
+
+
+def test_urlap_elemek():
+    """A HA polyfillje mellett a form.elements nem járható be, ezért a kártya nem használhatja."""
+    from pathlib import Path
+
+    js = (Path(csvfajl.__file__).parent / "frontend" / "autonaplo-card.js").read_text("utf-8")
+    assert "of f.elements" not in js and "...f.elements" not in js
