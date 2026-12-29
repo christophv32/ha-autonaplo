@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT = int(os.environ.get("PORT", 8099))
 MAX = 12 * 1024 * 1024
 TETLEN = 300
+MODOK = {"/olvas": b"0", "/olvas?kozel=1": b"1", "/olvas?km=1": b"k"}
 
 
 def sorokba(dobozok, szovegek):
@@ -54,6 +55,64 @@ def kozelit(kep, dobozok):
     return k.resize((max(1, int(k.width * m)), max(1, int(k.height * m))), Image.LANCZOS)
 
 
+def szavaz(lat):
+    """Többször elolvasott szám: legalább kétszer látta, és nincs nála hosszabb változat. Különben inkább semmi."""
+    db = {u: lat.count(u) for u in lat}
+    t = max(db, key=lambda u: (db[u], len(u)))
+    hosszu = [u for u in db if len(u) > len(t) and t in u]
+    if hosszu:
+        t = max(hosszu, key=lambda u: db[u])
+    return t if db[t] >= 2 and (hosszu or not any(u != t and db[u] >= db[t] for u in db)) else "?"
+
+
+def km_sorok(ocr, kep):
+    """Km-óra: irányfordítás nélkül (a hétszegmenses szám fejjel lefelé is számnak látszik), dobozonként."""
+    import re
+
+    import numpy as np
+    from PIL import Image, ImageOps
+
+    def olvas(k):
+        r = ocr(np.asarray(k)[:, :, ::-1], use_cls=False)
+        return list(zip(r.boxes, r.txts)) if r.txts else []
+
+    ki = []
+    for b, t in olvas(kep):
+        szam = re.sub(r"\D", "", t)
+        if re.fullmatch(r"[\dOo .]{4,9}", t) and 4 <= len(szam) <= 7 and not re.search(r"[.,]\d$", t):
+            # Többször, más kivágással is elolvassa: a sor végi keskeny 1-es lemaradhat, a halvány szám elcsúszhat.
+            (x0, y0), (x1, y1) = np.min(b, 0), np.max(b, 0)
+            w, h = x1 - x0, max(y1 - y0, 6)
+            lat = [szam]
+            for bal, jobb, mag in ((0.05, 0.2, 32), (0.05, 0.2, 48), (0.12, 0.3, 32), (0.12, 0.3, 48)):
+                c = kep.crop((int(max(0, x0 - bal * w)), int(max(0, y0 - 0.6 * h)), int(min(kep.width, x1 + jobb * w)), int(min(kep.height, y1 + 0.35 * h))))
+                c = c.resize((max(1, int(c.width * mag / h)), max(1, int(c.height * mag / h))), Image.LANCZOS)
+                c = ImageOps.autocontrast(c.convert("L"), cutoff=2).convert("RGB")
+                alap = Image.new("RGB", (c.width + 80, c.height + 80), (90, 90, 90))
+                alap.paste(c, (40, 40))
+                uj = [re.sub(r"\D", "", u) for _, u in olvas(alap) if re.fullmatch(r"[\dOo .]{4,9}", u) and not re.search(r"[.,]\d$", u)]
+                lat += [u for u in uj if 4 <= len(u) <= 7][:1]
+            t = szavaz(lat)
+        ki.append(t)
+    return ki
+
+
+def allo(ocr, kep, r):
+    """Oldalra fordított fotó: a szövegdobozok magasabbak, mint szélesek. Ilyenkor a jobbik irányt választja."""
+    import numpy as np
+
+    q = np.asarray(r.boxes, float)
+    if np.median(np.ptp(q[:, :, 1], axis=1) / np.maximum(np.ptp(q[:, :, 0], axis=1), 1)) < 1.5:
+        return kep, r
+    jo = []
+    for fok in (90, 270):
+        k = kep.rotate(fok, expand=True)
+        e = ocr(np.asarray(k)[:, :, ::-1], use_cls=False)
+        if e.txts:
+            jo.append((float(np.sum([s * len(t) for s, t in zip(e.scores, e.txts)])), fok, k, e))
+    return max(jo, key=lambda z: z[0])[2:] if jo else (kep, r)
+
+
 def munkas(cso):
     """Egyetlen folyamatban él a modell."""
     import io
@@ -67,13 +126,21 @@ def munkas(cso):
     ocr = RapidOCR(params={"EngineConfig.onnxruntime.intra_op_num_threads": 2, "Global.log_level": "error"})
     while cso.poll(TETLEN):
         adat = cso.recv_bytes()
-        kozel, adat = adat[:1] == b"1", adat[1:]
+        mod, adat = adat[:1], adat[1:]
         try:
             kep = ImageOps.exif_transpose(Image.open(io.BytesIO(adat))).convert("RGB")
             kep.thumbnail((1600, 1600))
+            if mod == b"k":
+                cso.send({"sorok": km_sorok(ocr, kep)})
+                continue
             r = ocr(np.asarray(kep)[:, :, ::-1])
-            if kozel and r.txts:
-                r = ocr(np.asarray(kozelit(kep, r.boxes))[:, :, ::-1])
+            if r.txts:
+                kep, r = allo(ocr, kep, r)
+            if mod == b"1" and r.txts:
+                # fejjel lefelé fotózva a sorrend is fordított: mindkét állást megnézi
+                k = kozelit(kep, r.boxes)
+                ketto = [ocr(np.asarray(x)[:, :, ::-1], use_cls=False) for x in (k, k.rotate(180))]
+                r = max(ketto, key=lambda e: sum(p * len(t) for p, t in zip(e.scores, e.txts)) if e.txts else 0)
             cso.send({"sorok": [] if r.txts is None else sorokba(r.boxes, r.txts)})
         except Exception as h:  # noqa: BLE001
             cso.send({"hiba": f"Nem olvasható kép ({type(h).__name__})."})
@@ -118,18 +185,18 @@ class Keres(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def do_GET(self):
-        self._valasz(200 if self.path == "/" else 404, {"nev": "autonaplo_ocr", "verzio": "0.2.0"})
+        self._valasz(200 if self.path == "/" else 404, {"nev": "autonaplo_ocr", "verzio": "0.3.0"})
 
     def do_POST(self):
         try:
             n = int(self.headers.get("Content-Length", 0))
         except ValueError:
             n = 0
-        if self.path not in ("/olvas", "/olvas?kozel=1") or not 0 < n <= MAX:
+        if self.path not in MODOK or not 0 < n <= MAX:
             self._valasz(400, {"hiba": "Hibás kérés."})
             return
         t = time.time()
-        r = MOTOR.olvas((b"1" if "?" in self.path else b"0") + self.rfile.read(n))
+        r = MOTOR.olvas(MODOK[self.path] + self.rfile.read(n))
         print(f"olvasás: {time.time() - t:.1f} s, {len(r.get('sorok', []))} sor", flush=True)  # a blokk tartalma nem kerül naplóba
         self._valasz(422 if "hiba" in r else 200, r)
 
