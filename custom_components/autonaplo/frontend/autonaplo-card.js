@@ -86,6 +86,9 @@ label.p{display:flex;justify-content:space-between;align-items:center;min-height
 .cim{display:inline-block;font-size:12px;line-height:20px;padding:0 8px;border-radius:10px;background:rgba(255,255,255,.12);margin-left:6px}.cim.c{background:#fff;color:#0c0e12}
 .pip{width:28px;height:28px;border-radius:14px;flex:none;border:2px solid #69717f;display:flex;align-items:center;justify-content:center}.pip.van{background:#fff;border-color:#fff;color:#0c0e12}
 .fk{position:relative}.fk button{position:absolute;right:8px;top:8px;background:rgba(16,18,23,.82)}
+.k.telo{max-width:none;border-radius:0;min-height:calc(100vh - var(--fent,56px));min-height:calc(100dvh - var(--fent,56px))}
+.k.telo .nav{bottom:max(12px,env(safe-area-inset-bottom))}.k.telo .nav{isolation:isolate;background:none;border-color:transparent}.k.telo .nav:after{content:"";position:absolute;inset:0;border-radius:32px;background:#262a32;border:1px solid rgba(255,255,255,.14);z-index:-1}.k.telo .nav:before{content:"";position:absolute;inset:-22px -17px calc(0px - max(16px,env(safe-area-inset-bottom)));background:linear-gradient(transparent,#101217 55%);z-index:-2;pointer-events:none}
+@media(max-width:379px){.t b{font-size:17px}}.k.telo .toast{bottom:calc(76px + max(12px,env(safe-area-inset-bottom)))}
 .ures{padding:26px 16px;text-align:center;color:var(--d)}
 .toast{position:sticky;bottom:88px;margin:0 20px;z-index:4;background:#fff;color:#12151b;border-radius:16px;padding:12px 16px;font-size:15px}
 `;
@@ -98,9 +101,15 @@ class AutonaploCard extends HTMLElement {
   getGridOptions() { return { columns: 12, min_columns: 6 }; }
 
   set hass(h) { const uj = !this._h || this._h.connection !== h.connection; this._h = h; if (uj && this.isConnected) this._figyel(); }
-  connectedCallback() { if (!this.shadowRoot) this._indul(); if (this._h) this._figyel(); }
-  disconnectedCallback() { this._sor = (this._sor || 0) + 1; this._le?.(); this._le = null; }
+  connectedCallback() { if (!this.shadowRoot) this._indul(); this._ro ||= new ResizeObserver(() => this._meret()); this._ro.observe(this); this._ab ||= () => this._meret(); window.addEventListener("resize", this._ab); if (this._h) this._figyel(); }
+  disconnectedCallback() { this._ro?.disconnect(); window.removeEventListener("resize", this._ab); this._sor = (this._sor || 0) + 1; this._le?.(); this._le = null; }
 
+  // telefonon, ha a kártya a lap tetején, peremtől peremig áll, kitölti a képernyőt
+  _meret() {
+    if (!this._k) return; const r = this.getBoundingClientRect(), fent = Math.round(r.top + window.scrollY), W = document.documentElement.clientWidth;
+    const t = W <= 600 && r.width >= W - 2 && (this._k.classList.contains("telo") || fent <= 160);
+    if (t && fent >= 0 && fent <= 160) this._k.style.setProperty("--fent", `${fent}px`); this._k.classList.toggle("telo", t);
+  }
   _indul() {
     this.attachShadow({ mode: "open" });
     this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="k"></div>`;
