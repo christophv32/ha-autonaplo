@@ -68,7 +68,7 @@ A fotó a saját gépedet nem hagyja el, ezért a saját blokkjaidon nem kell se
 | JET, Ausztria | igen, euróban |
 | Más | ha a liter, a literár és az összeg rajta van, jó eséllyel |
 
-**Kilométeróra:** digitális kijelzőn, nappal és sötétben is kipróbálva, egy autótípuson. Fotózz közelről, élesen. Ha nem biztos a számban, üresen hagyja, és kézzel írod be. Mutatós vagy görgős számlálót még nem láttam.
+**Kilométeróra:** digitális kijelzőn, nappal és sötétben is kipróbálva, 11 különböző műszerfalon. Fotózz közelről, élesen: a kormány mögül, távolról készült képen a szám gyakran olvashatatlan. Ha nem biztos a számban, üresen hagyja, és kézzel írod be. Mutatós vagy görgős számlálót még nem láttam.
 
 Az üzemanyagra adott kedvezményt levonja, a bolti tételeket kihagyja. Ha valamiben nem biztos, szól. A kézírást nem olvassa.
 
