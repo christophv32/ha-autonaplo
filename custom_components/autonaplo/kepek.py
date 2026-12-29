@@ -20,7 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from . import csvfajl
 from . import logika as L
-from .blokk import ertelmez
+from .blokk import ertelmez, ismert_kut
 from .const import CONF_OCR, DOMAIN, OCR_CIMEK
 
 _LOG = logging.getLogger(__name__)
@@ -46,14 +46,14 @@ def mappa(hass: HomeAssistant, entry_id: str) -> Path:
     return Path(hass.config.path("autonaplo_kepek", entry_id))
 
 
-async def olvas(hass: HomeAssistant, naplo, adat: bytes, kozel: bool = False) -> list[str]:
+async def olvas(hass: HomeAssistant, naplo, adat: bytes, mod: str = "") -> list[str]:
     """Szövegsorok a helyi blokkolvasótól."""
     kert = naplo.opcio.get(CONF_OCR)
     cimek = [kert.rstrip("/")] if kert else list(OCR_CIMEK)
     s = async_get_clientsession(hass)
     for c in cimek:
         try:
-            async with s.post(f"{c}/olvas{'?kozel=1' if kozel else ''}", data=adat, timeout=aiohttp.ClientTimeout(total=100, connect=5)) as v:
+            async with s.post(f"{c}/olvas{mod}", data=adat, timeout=aiohttp.ClientTimeout(total=100, connect=5)) as v:
                 j = await v.json()
                 if "hiba" in j:
                     raise ValueError(j["hiba"])
@@ -106,25 +106,32 @@ class KepView(_Alap):
             ki["kep"] = azon
         if mit not in ("szamla", "irat"):
             try:
-                sorok = await olvas(hass, n, adat)
+                if mit == "km":
+                    try:
+                        sorok = await olvas(hass, n, adat, "?km=1")
+                    except ValueError:  # régebbi blokkolvasó, ami még nem ismeri
+                        sorok = await olvas(hass, n, adat)
+                else:
+                    sorok = await olvas(hass, n, adat)
                 if mit == "blokk":
                     e = ertelmez(sorok)
                     if not e["biztos"]:
                         try:  # távoli vagy ferde fotó: még egyszer, ráközelítve
-                            e2 = ertelmez(await olvas(hass, n, adat, True))
+                            e2 = ertelmez(await olvas(hass, n, adat, "?kozel=1"))
                             if e2["biztos"] or (e2["liter"] and not e["liter"]):
                                 e = {k: v if v not in (None, []) else e[k] for k, v in e2.items() if k != "figyelmeztetes"} | {"figyelmeztetes": e2["figyelmeztetes"]}
                         except (ConnectionError, ValueError, KeyError):
                             pass
                     if e["deviza"] and e["deviza"] != n.t.penznem:  # külföldi blokk: az összeget át kell váltani
                         e["eredeti"], e["osszeg"], e["kedvezmeny"] = e["osszeg"], None, None
+                    e["kut"] = ismert_kut(e["kut"], [t["kut"] for t in n.adat["tankolas"] if t.get("kut")])
                     ki |= e
                     ki["figyelmeztetes"] = [n.t(f) for f in ki["figyelmeztetes"]]
                 elif mit == "toltes":
                     ki["tobb"] = L.toltes_lista("\n".join(sorok))
                     ki |= L.toltes_levelbol("\n".join(sorok)) or {"hiba": n.t("Nem találtam biztos kWh-t és összeget, írd be kézzel.")}
                 elif mit == "km":
-                    ki["km"] = L.km_kepbol(sorok, n.becsult_km())
+                    ki["km"], ki["elso"] = L.km_kepbol(sorok, n.becsult_km()), n.becsult_km() is None
                 else:
                     ki["osszeg"] = L.parkolas_levelbol("parkolás\n" + "\n".join(sorok))
             except ConnectionError:

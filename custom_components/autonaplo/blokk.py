@@ -1,5 +1,6 @@
 """Uzemanyag-blokk ertelmezese OCR-sorokbol. Csak szabalyok, kulso hivas nelkul."""
 from __future__ import annotations
+import difflib
 import re
 import unicodedata
 
@@ -21,9 +22,9 @@ LANCOK = [
     ("Esso", r"\bESSO\b"),
 ]
 UZEMANYAG = [
-    ("Dízel", r"DIESEL|DIZEL|GAZOLAJ|\bB7\b"),
+    ("Dízel", r"#\s?[NP]G[#H]|DIESEL|DIZEL|GAZOLAJ|\bB7\b"),
     ("LPG", r"\bLPG\b|AUTOGAZ"),
-    ("Benzin", r"[BE]ENZIN|^\W*(EURO)?SUPER(\s*(E10|PLUS|BLEIFREI))?(?=\s*(\W|$))|\bSUPER\s*(95|98|100)\b|\bE10\b|\bE5\b|\b(95|98|99|100)\b(?=.*(EVO|MAX|V-?POWER|FUEL|OKTAN|ESZ|EFECTA|VERVA))|(EVO|MAXXMOTION|V-?POWER|FUELSAVE|EFECTA|VERVA).*\b(95|98|99|100)\b"),
+    ("Benzin", r"#\s?[NP]B[#H]|\bESZ[\s\-]*9[58]|[BE]ENZIN|^\W*(EURO)?SUPER(\s*(E10|PLUS|BLEIFREI))?(?=\s*(\W|$))|\bSUPER\s*(95|98|100)\b|\bE10\b|\bE5\b|\b(95|98|99|100)\b(?=.*(EVO|MAX|V-?POWER|FUEL|OKTAN|ESZ|EFECTA|VERVA))|(EVO|MAXXMOTION|V-?POWER|FUELSAVE|EFECTA|VERVA).*\b(95|98|99|100)\b"),
 ]
 NUM = re.compile(r"(?<![\d.,])(\d{1,3}(?:[ .]\d{3})+(?:,\d{1,3})?|\d+(?:[.,]\d{1,3})?)(?![\d])")
 DATUM = re.compile(r"(20\d\d)[.\-/ ]+(\d{1,2})[.\-/ ]+(\d{1,2})")
@@ -64,24 +65,56 @@ def _uzemanyag(sorok: list[str], itt: int | None = None) -> str | None:
     return min(ki)[2] if ki else None
 
 
-def _kedvezmeny(sorok: list[str], tol: int, fuel: float) -> float | None:
-    """Az üzemanyagra adott engedmény. None, ha a tételek nem adják ki a végösszeget."""
-    veg = next((i for i in range(tol + 1, len(sorok)) if re.search(r"OSSZES|FIZETEND", sorok[i])), None)
+OSSZ = re.compile(r"^\W*[O0]?[SZ5]{1,3}E[SZ5]{1,3}EN|FIZETEND|^\W*\S?ANKK\S*RTYA:|^\W*(HITELK|KESZP)\S*:")
+_AR = r"(-?)\s?(\d{1,3}(?: \d{3})+|\d{1,6})"
+
+
+def _tetel(s: str) -> float | None:
+    """Egy tétel ára: „27 678 C00”, „-482e C00” vagy elöl álló áfakóddal „EC27 ENGEDMENY: -3 418”."""
+    if not (m := re.search(_AR + r"\s?E?\s*[A-E][O0-9]{2}\b", s)):
+        m = re.search(r"^\W*E{0,2}[A-E][O0-9]{2}\s.*?[^\d\s]\s*" + _AR + r"(?:\s?FT)?\s*$", s)
+    return (-1 if m[1] else 1) * float(m[2].replace(" ", "")) if m else None
+
+
+def _kedvezmeny(sorok: list[str], tol: int, fuel: float) -> tuple[float | None, float | None]:
+    """Az üzemanyagra adott engedmény és a végösszeg. Az első None, ha a tételek nem adják ki a végösszeget."""
+    veg = next((i for i in range(tol + 1, len(sorok)) if OSSZ.search(sorok[i])), None)
     if veg is None:
-        return None
+        return None, None
     fizetve = {v for s in sorok[veg:veg + 3] for v, _ in _szamok(s) if v >= 500}
-    tetel = []
-    for s in sorok[tol + 1:veg]:
-        if m := re.search(r"(-?)\s?(\d{1,3}(?: \d{3})+|\d{1,6})\s?E?\s*[A-E][O0-9]{2}\b", s):
-            tetel.append((-1 if m[1] else 1) * float(m[2].replace(" ", "")))
+    fej = next((i for i, s in enumerate(sorok[:tol]) if "NYUGTA" in s), 0)
+    elotte = [t for s in sorok[fej + 1:tol] if (t := _tetel(s)) is not None and t != fuel]
+    utana = [t for s in sorok[tol + 1:veg] if (t := _tetel(s)) is not None]
     ki = 0.0
-    for t in tetel:
+    for t in utana:
         if t > 0:
             break
         ki -= t
-    if ki >= fuel * 0.5 or not any(abs(fuel + sum(tetel) - f) <= 3 for f in fizetve):
-        return None
-    return ki
+    osszes = {fuel + sum(elotte) + sum(utana), fuel + sum(utana)}
+    fiz = max((v for v, _ in _szamok(sorok[veg])), default=None)
+    if ki >= fuel * 0.5 or not any(abs(o - f) <= 3 for o in osszes for f in fizetve):
+        return None, fiz
+    return ki, fiz
+
+
+def _kut(sorok: list[str], tiszta: list[str]) -> str | None:
+    """Lánchoz nem tartozó kút: „Szolnok kút”, különben az első cégnév."""
+    fej = next((i for i, s in enumerate(tiszta) if "NYUGTA" in s), 8)
+    for s, t in zip(sorok[:fej], tiszta):
+        if m := re.fullmatch(r"\W*(\S.{1,22}?)\s+KUT\W*", t):
+            return s.strip()[:len(m[1])].title() + " kút"
+    for s, t in zip(sorok[:fej], tiszta):
+        if m := re.fullmatch(r"\W*([A-Z].{2,30}?),?\s+(KFT|ZRT|NYRT|BT)\b\W*", t):
+            return s.strip()[:len(m[1])].title()
+    return None
+
+
+def ismert_kut(nev: str | None, korabbi: list[str]) -> str | None:
+    """Ha már járt ott, a korábbi írásmódot használja, hogy egy elolvasási hiba ne legyen új kút."""
+    if not nev:
+        return nev
+    jo = [(difflib.SequenceMatcher(None, _nagy(nev), _nagy(k)).ratio(), i, k) for i, k in enumerate(korabbi)]
+    return max(jo)[2] if jo and max(jo)[0] >= 0.85 else nev
 
 
 def _euro(szam: list) -> tuple | None:
@@ -106,7 +139,7 @@ def ertelmez(sorok: list[str]) -> dict:
     er = {"kut": None, "uzemanyag": None, "datum": None, "ido": None,
           "liter": None, "egysegar": None, "osszeg": None, "kedvezmeny": None, "deviza": None,
           "biztos": False, "figyelmeztetes": []}
-    er["kut"] = next((n for n, r in LANCOK if re.search(r, egesz)), None)
+    er["kut"] = next((n for n, r in LANCOK if re.search(r, egesz)), None) or _kut(sorok, tiszta)
     er["uzemanyag"] = _uzemanyag(tiszta)
     if m := DATUM.search(egesz):
         e, h, n = map(int, m.groups())
@@ -125,7 +158,8 @@ def ertelmez(sorok: list[str]) -> dict:
             continue
         for v, tiz in _szamok(s):
             szam.append((i, v, tiz, s))
-    liter = [x for x in szam if x[2] and 1 <= x[1] <= 150]
+    # a kerek liter („40 L * 600”) csak szorzójellel számít
+    liter = [x for x in szam if 1 <= x[1] <= 150 and (x[2] or re.search(rf"(?<![\d.,]){x[1]:.0f}\s?(L|LITER)\s*[*X×≠]", x[3]))]
     ar = [x for x in szam if 300 <= x[1] <= 1200]
     ossz = [x for x in szam if 500 <= x[1] <= 180000]
     jo = []
@@ -147,13 +181,11 @@ def ertelmez(sorok: list[str]) -> dict:
         _, er["liter"], er["egysegar"], er["osszeg"], ls, os_ = max(jo)
         er["biztos"], er["deviza"] = True, "HUF"
         er["uzemanyag"] = _uzemanyag(tiszta, ls) or er["uzemanyag"]
-        k = _kedvezmeny(tiszta, max(ls, os_), er["osszeg"])
+        k, fiz = _kedvezmeny(tiszta, max(ls, os_), er["osszeg"])
         if k:
             er["kedvezmeny"], er["osszeg"] = k, er["osszeg"] - k
-        elif k is None and any(re.search(r"OSSZES|FIZETEND", s) and 500 <= max((v for v, _ in _szamok(s)), default=0) < er["osszeg"] - 5 for s in tiszta[max(ls, os_) + 1:]):
-            er["biztos"] = False
-            er["figyelmeztetes"].append(NEM_VONT)
-        elif k is None and any(re.search(r"ENGEDM|KEDVEZM|KUPON", s) and re.search(r"(^|\s)-\s?\d", " ".join(tiszta[max(0, i - 1):i + 2])) for i, s in enumerate(tiszta)):
+        elif k is None and ((fiz and 500 <= fiz < er["osszeg"] - 5) or any(
+                re.search(r"ENGEDM|KEDVEZM|KUPON", s) and re.search(r"(^|\s)-\s?\d", " ".join(tiszta[max(0, i - 1):i + 2])) for i, s in enumerate(tiszta))):
             er["biztos"] = False
             er["figyelmeztetes"].append(NEM_VONT)
         return er

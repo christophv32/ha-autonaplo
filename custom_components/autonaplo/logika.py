@@ -343,6 +343,23 @@ def ut_havi(utak: list[dict]) -> dict[str, dict]:
     return dict(sorted(ki.items(), reverse=True))
 
 
+def _skala(k: int) -> bool:
+    """A sebességmérő egybeolvadt számai, például 160 180 200."""
+    s = str(k)
+    for elso in (2, 3):
+        x, maradek, jo = int(s[:elso]), s[elso:], 1
+        if x % 10:
+            continue
+        while maradek:
+            uj = next((x + d for d in (10, 20) if maradek.startswith(str(x + d))), None)
+            if uj is None:
+                break
+            x, maradek, jo = uj, maradek[len(str(uj)):], jo + 1
+        if not maradek and jo > 1:
+            return True
+    return False
+
+
 def km_kepbol(sorok: list[str], legutobb: int | None) -> int | None:
     """Óraállás egy fotó szövegéből. Az előző álláshoz képest hihető értéket választja, különben nem tippel."""
     jeloltek = set()
@@ -350,7 +367,11 @@ def km_kepbol(sorok: list[str], legutobb: int | None) -> int | None:
         # napi számláló (tizedes) és óra (12:34) kihagyása
         s = re.sub(r"\d+[.,]\d(?!\d)|\d{1,2}:\d{2}", " ", s.replace("O", "0").replace("o", "0"))
         for m in re.finditer(r"\d{1,3}(?:[ .]\d{3})+|\d{4,7}", s):
-            jeloltek.add(int(re.sub(r"\D", "", m.group())))
+            reszek = m.group().split(" ")
+            if len(reszek) > 1 and all(int(r) % 10 == 0 and 0 < int(r) <= 300 for r in reszek if r.isdigit()):
+                continue  # két skálaszám egy sorban: „120 240”
+            if not _skala(k := int(re.sub(r"\D", "", m.group()))):
+                jeloltek.add(k)
     if legutobb is not None:
         jo = [k for k in jeloltek if legutobb <= k <= legutobb + 5000]
         return min(jo, key=lambda k: k - legutobb) if jo else None
