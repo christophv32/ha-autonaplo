@@ -101,7 +101,7 @@ A hajtást az Autó oldal alján, a **Hajtás, értesítések** pontban állíto
 | IONITY | az appból indított töltésnél e-mailben, egyébként a receipts.ionity.eu oldalról |
 | Mobiliti | az app Értesítések oldalának képernyőképéről, egyszerre több töltés is, valódi képen kipróbálva; Androidon értesítésből automatikusan |
 | Parkl | az app nyugtájának képernyőképéről, valódi képen kipróbálva |
-| Tesla | nem küld levelet, a PDF a Tesla appból tölthető le |
+| Tesla | nem küld levelet; az appból letöltött számla képéről, valódi számlán kipróbálva |
 
 **Android értesítésből:** a Home Assistant appban kapcsold be a **Last notification** szenzort, engedélyezd benne csak a töltő- és parkolóappokat, majd válaszd ki az Autónapló beállításaiban. A szenzor az engedélyezett appok minden értesítését átadja a Home Assistantnak, ezért ne engedj be mást. iPhone-on ilyen nincs.
 
