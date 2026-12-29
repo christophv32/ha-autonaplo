@@ -1,0 +1,12 @@
+name: Autónapló blokkolvasó
+version: "0.2.0"
+slug: autonaplo_ocr
+description: Tankolási blokk és kilométeróra felismerése helyben, az Autónapló integrációhoz.
+url: https://github.com/christophv32/ha-autonaplo
+arch: [amd64, aarch64]
+startup: application
+boot: auto
+init: false
+ports: {}
+options: {}
+schema: {}
