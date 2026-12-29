@@ -1,6 +1,6 @@
 """Állandók."""
 DOMAIN = "autonaplo"
-VERZIO = "0.6.3"
+VERZIO = "0.6.4"
 CONF_NEV = "nev"
 CONF_RENDSZAM = "rendszam"
 CONF_KOVETO = "koveto"
