@@ -25,7 +25,7 @@ Tankolás, költségek, szerviz-emlékeztetők és útnapló Home Assistantban, 
 - **Kesztyűtartó:** biztosítás, forgalmi, garancia fotóval és lejárattal.
 - **Elektromos és plug-in hibrid:** kWh-s fogyasztás, otthoni áramár, töltések számlából, levélből vagy a fali töltő mérőjéből.
 - **Értesítések:** havi összefoglaló, fogy az üzemanyag, tartósan megugrott a fogyasztás.
-- **Nyelvek:** magyar, angol, német, szlovák, román és szerb, a Home Assistant nyelve és pénzneme szerint.
+- **Nyelvek:** magyar, angol, német, szlovák, román és szerb, a Home Assistant nyelve és pénzneme szerint. Az Autó oldal jobb felső sarkában másikat is választhatsz, ez az értesítésekre és a PDF-re is érvényes.
 - **Szezonális lista** tél és nyár előtt, saját tételekkel.
 - **Útnyilvántartás:** céges és magánutak, havi összesítés, letöltés Excelhez.
 - **Az autód képe:** választható karosszéria és szín.
