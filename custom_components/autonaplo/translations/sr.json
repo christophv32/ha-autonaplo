@@ -1,0 +1,242 @@
+{
+  "title": "Autónapló",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Novo auto",
+        "data": {
+          "nev": "Naziv auta",
+          "rendszam": "Registracija",
+          "ertesites": "Obaveštenja šalji na",
+          "koveto": "Izvor lokacije za dnevnik vožnji",
+          "pontok_nap": "Čuvaj trase, dana",
+          "ocr_cim": "Adresa čitača računa",
+          "ar_szenzor": "Senzor cene goriva",
+          "km_szenzor": "Senzor kilometraže auta",
+          "tolto_szenzor": "Ukupno brojilo punjača (kWh)",
+          "waze_regio": "Waze region",
+          "ertesites_szenzor": "Android senzor obaveštenja"
+        },
+        "data_description": {
+          "koveto": "Tvoj telefon iz Home Assistant aplikacije. Ostavi prazno ako ne želiš dnevnik.",
+          "pontok_nap": "Posle toliko dana trasa na mapi se briše, razdaljina i trošak ostaju.",
+          "ocr_cim": "Ostavi prazno ako dodatak radi na ovom uređaju.",
+          "ar_szenzor": "Senzor cene po litru. Prikazuje se u obaveštenju o malo goriva.",
+          "km_szenzor": "Ako ga integracija auta nudi. Upisuje se pri točenju i punjenju.",
+          "tolto_szenzor": "Rastuće brojilo punjača ili utičnice. Punjenje se upisuje 45 minuta po završetku.",
+          "ertesites_szenzor": "Senzor poslednjeg obaveštenja iz Android HA aplikacije. Čita iznose iz aplikacija za punjenje i parking. Dozvoli samo te aplikacije."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Podešavanja",
+        "data": {
+          "nev": "Naziv auta",
+          "rendszam": "Registracija",
+          "ertesites": "Obaveštenja šalji na",
+          "koveto": "Izvor lokacije za dnevnik vožnji",
+          "pontok_nap": "Čuvaj trase, dana",
+          "ocr_cim": "Adresa čitača računa",
+          "ar_szenzor": "Senzor cene goriva",
+          "km_szenzor": "Senzor kilometraže auta",
+          "tolto_szenzor": "Ukupno brojilo punjača (kWh)",
+          "waze_regio": "Waze region",
+          "ertesites_szenzor": "Android senzor obaveštenja"
+        },
+        "data_description": {
+          "koveto": "Tvoj telefon iz Home Assistant aplikacije. Ostavi prazno ako ne želiš dnevnik.",
+          "pontok_nap": "Posle toliko dana trasa na mapi se briše, razdaljina i trošak ostaju.",
+          "ocr_cim": "Ostavi prazno ako dodatak radi na ovom uređaju.",
+          "ar_szenzor": "Senzor cene po litru. Prikazuje se u obaveštenju o malo goriva.",
+          "km_szenzor": "Ako ga integracija auta nudi. Upisuje se pri točenju i punjenju.",
+          "tolto_szenzor": "Rastuće brojilo punjača ili utičnice. Punjenje se upisuje 45 minuta po završetku.",
+          "ertesites_szenzor": "Senzor poslednjeg obaveštenja iz Android HA aplikacije. Čita iznose iz aplikacija za punjenje i parking. Dozvoli samo te aplikacije."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "km": {
+        "name": "Kilometraža"
+      },
+      "fogyasztas": {
+        "name": "Prosečna potrošnja"
+      },
+      "ft_km": {
+        "name": "Energija po kilometru"
+      },
+      "idei_koltseg": {
+        "name": "Trošak ove godine"
+      },
+      "kovetkezo": {
+        "name": "Sledeći zadatak"
+      },
+      "kovetkezo_nap": {
+        "name": "Sledeći rok"
+      }
+    },
+    "binary_sensor": {
+      "uton": {
+        "name": "Na putu"
+      }
+    }
+  },
+  "services": {
+    "ut_indul": {
+      "name": "Pokreni vožnju",
+      "description": "Pokreće snimanje. Ako već radi, ne dešava se ništa.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Naziv ili registracija, ako ih imaš više."
+        },
+        "lat": {
+          "name": "Geografska širina",
+          "description": "Lokacija telefona, ako je prosleđena."
+        },
+        "lon": {
+          "name": "Geografska dužina",
+          "description": "Lokacija telefona, ako je prosleđena."
+        }
+      }
+    },
+    "ut_vege": {
+      "name": "Završi vožnju",
+      "description": "Završava i čuva vožnju.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Naziv ili registracija, ako ih imaš više."
+        },
+        "lat": {
+          "name": "Geografska širina",
+          "description": "Lokacija telefona, ako je prosleđena."
+        },
+        "lon": {
+          "name": "Geografska dužina",
+          "description": "Lokacija telefona, ako je prosleđena."
+        }
+      }
+    },
+    "parkol": {
+      "name": "Sačuvaj mesto parkiranja",
+      "description": "Čuva gde je auto.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Naziv ili registracija, ako ih imaš više."
+        },
+        "lat": {
+          "name": "Geografska širina",
+          "description": "Lokacija telefona, ako je prosleđena."
+        },
+        "lon": {
+          "name": "Geografska dužina",
+          "description": "Lokacija telefona, ako je prosleđena."
+        }
+      }
+    },
+    "tankolas": {
+      "name": "Upiši točenje",
+      "description": "Čuva novo točenje.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Naziv ili registracija, ako ih imaš više."
+        },
+        "liter": {
+          "name": "Litara",
+          "description": "Litara"
+        },
+        "osszeg": {
+          "name": "Iznos",
+          "description": "Iznos"
+        },
+        "km": {
+          "name": "Kilometraža",
+          "description": "Kilometraža"
+        },
+        "datum": {
+          "name": "Datum",
+          "description": "Datum"
+        },
+        "kut": {
+          "name": "Pumpa",
+          "description": "Pumpa"
+        },
+        "tele": {
+          "name": "Pun rezervoar",
+          "description": "Pun rezervoar"
+        }
+      }
+    },
+    "toltes": {
+      "name": "Upiši punjenje",
+      "description": "Čuva punjenje. Bez iznosa koristi se cena struje kod kuće.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Naziv ili registracija, ako ih imaš više."
+        },
+        "liter": {
+          "name": "kWh",
+          "description": "kWh"
+        },
+        "osszeg": {
+          "name": "Iznos",
+          "description": "Iznos"
+        },
+        "km": {
+          "name": "Kilometraža",
+          "description": "Kilometraža"
+        },
+        "datum": {
+          "name": "Datum",
+          "description": "Datum"
+        },
+        "kut": {
+          "name": "Gde",
+          "description": "Gde"
+        },
+        "tele": {
+          "name": "Napunjeno do uobičajenog nivoa",
+          "description": "Napunjeno do uobičajenog nivoa"
+        }
+      }
+    },
+    "koltseg": {
+      "name": "Upiši trošak",
+      "description": "Čuva servis, osiguranje ili drugi trošak.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Naziv ili registracija, ako ih imaš više."
+        },
+        "kat": {
+          "name": "Kategorija",
+          "description": "Kategorija"
+        },
+        "nev": {
+          "name": "Naziv",
+          "description": "Naziv"
+        },
+        "osszeg": {
+          "name": "Iznos",
+          "description": "Iznos"
+        },
+        "km": {
+          "name": "Kilometraža",
+          "description": "Kilometraža"
+        },
+        "datum": {
+          "name": "Datum",
+          "description": "Datum"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,242 @@
+{
+  "title": "Autónapló",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mașină nouă",
+        "data": {
+          "nev": "Numele mașinii",
+          "rendszam": "Număr de înmatriculare",
+          "ertesites": "Trimite notificările la",
+          "koveto": "Sursa de locație pentru jurnal",
+          "pontok_nap": "Păstrează traseele, zile",
+          "ocr_cim": "Adresa cititorului de bonuri",
+          "ar_szenzor": "Senzor preț combustibil",
+          "km_szenzor": "Senzor kilometraj mașină",
+          "tolto_szenzor": "Contorul total al stației (kWh)",
+          "waze_regio": "Regiunea Waze",
+          "ertesites_szenzor": "Senzor notificări Android"
+        },
+        "data_description": {
+          "koveto": "Telefonul tău din aplicația Home Assistant. Lasă gol dacă nu vrei jurnal.",
+          "pontok_nap": "După atâtea zile traseul de pe hartă se șterge, distanța și costul rămân.",
+          "ocr_cim": "Lasă gol dacă add-onul rulează pe acest dispozitiv.",
+          "ar_szenzor": "Senzor cu prețul pe litru. Apare în notificarea de combustibil puțin.",
+          "km_szenzor": "Dacă integrarea mașinii îl oferă. Se completează la alimentare și încărcare.",
+          "tolto_szenzor": "Contorul continuu al stației sau prizei. Încărcarea se înregistrează la 45 de minute după final.",
+          "ertesites_szenzor": "Senzorul ultimei notificări din aplicația HA pentru Android. Citește taxele din aplicațiile de încărcare și parcare. Permite doar acele aplicații."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Setări",
+        "data": {
+          "nev": "Numele mașinii",
+          "rendszam": "Număr de înmatriculare",
+          "ertesites": "Trimite notificările la",
+          "koveto": "Sursa de locație pentru jurnal",
+          "pontok_nap": "Păstrează traseele, zile",
+          "ocr_cim": "Adresa cititorului de bonuri",
+          "ar_szenzor": "Senzor preț combustibil",
+          "km_szenzor": "Senzor kilometraj mașină",
+          "tolto_szenzor": "Contorul total al stației (kWh)",
+          "waze_regio": "Regiunea Waze",
+          "ertesites_szenzor": "Senzor notificări Android"
+        },
+        "data_description": {
+          "koveto": "Telefonul tău din aplicația Home Assistant. Lasă gol dacă nu vrei jurnal.",
+          "pontok_nap": "După atâtea zile traseul de pe hartă se șterge, distanța și costul rămân.",
+          "ocr_cim": "Lasă gol dacă add-onul rulează pe acest dispozitiv.",
+          "ar_szenzor": "Senzor cu prețul pe litru. Apare în notificarea de combustibil puțin.",
+          "km_szenzor": "Dacă integrarea mașinii îl oferă. Se completează la alimentare și încărcare.",
+          "tolto_szenzor": "Contorul continuu al stației sau prizei. Încărcarea se înregistrează la 45 de minute după final.",
+          "ertesites_szenzor": "Senzorul ultimei notificări din aplicația HA pentru Android. Citește taxele din aplicațiile de încărcare și parcare. Permite doar acele aplicații."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "km": {
+        "name": "Kilometraj"
+      },
+      "fogyasztas": {
+        "name": "Consum mediu"
+      },
+      "ft_km": {
+        "name": "Cost energie pe kilometru"
+      },
+      "idei_koltseg": {
+        "name": "Cost anul acesta"
+      },
+      "kovetkezo": {
+        "name": "Următoarea sarcină"
+      },
+      "kovetkezo_nap": {
+        "name": "Următorul termen"
+      }
+    },
+    "binary_sensor": {
+      "uton": {
+        "name": "Pe drum"
+      }
+    }
+  },
+  "services": {
+    "ut_indul": {
+      "name": "Pornește drumul",
+      "description": "Pornește înregistrarea. Dacă rulează deja, nu face nimic.",
+      "fields": {
+        "auto": {
+          "name": "Mașină",
+          "description": "Nume sau număr, dacă ai mai multe."
+        },
+        "lat": {
+          "name": "Latitudine",
+          "description": "Locația telefonului, dacă este transmisă."
+        },
+        "lon": {
+          "name": "Longitudine",
+          "description": "Locația telefonului, dacă este transmisă."
+        }
+      }
+    },
+    "ut_vege": {
+      "name": "Încheie drumul",
+      "description": "Încheie și salvează drumul.",
+      "fields": {
+        "auto": {
+          "name": "Mașină",
+          "description": "Nume sau număr, dacă ai mai multe."
+        },
+        "lat": {
+          "name": "Latitudine",
+          "description": "Locația telefonului, dacă este transmisă."
+        },
+        "lon": {
+          "name": "Longitudine",
+          "description": "Locația telefonului, dacă este transmisă."
+        }
+      }
+    },
+    "parkol": {
+      "name": "Salvează locul de parcare",
+      "description": "Salvează unde este mașina.",
+      "fields": {
+        "auto": {
+          "name": "Mașină",
+          "description": "Nume sau număr, dacă ai mai multe."
+        },
+        "lat": {
+          "name": "Latitudine",
+          "description": "Locația telefonului, dacă este transmisă."
+        },
+        "lon": {
+          "name": "Longitudine",
+          "description": "Locația telefonului, dacă este transmisă."
+        }
+      }
+    },
+    "tankolas": {
+      "name": "Adaugă alimentare",
+      "description": "Salvează o alimentare.",
+      "fields": {
+        "auto": {
+          "name": "Mașină",
+          "description": "Nume sau număr, dacă ai mai multe."
+        },
+        "liter": {
+          "name": "Litri",
+          "description": "Litri"
+        },
+        "osszeg": {
+          "name": "Sumă",
+          "description": "Sumă"
+        },
+        "km": {
+          "name": "Kilometraj",
+          "description": "Kilometraj"
+        },
+        "datum": {
+          "name": "Data",
+          "description": "Data"
+        },
+        "kut": {
+          "name": "Benzinărie",
+          "description": "Benzinărie"
+        },
+        "tele": {
+          "name": "Plin complet",
+          "description": "Plin complet"
+        }
+      }
+    },
+    "toltes": {
+      "name": "Adaugă încărcare",
+      "description": "Salvează o încărcare. Fără sumă se folosește prețul de acasă.",
+      "fields": {
+        "auto": {
+          "name": "Mașină",
+          "description": "Nume sau număr, dacă ai mai multe."
+        },
+        "liter": {
+          "name": "kWh",
+          "description": "kWh"
+        },
+        "osszeg": {
+          "name": "Sumă",
+          "description": "Sumă"
+        },
+        "km": {
+          "name": "Kilometraj",
+          "description": "Kilometraj"
+        },
+        "datum": {
+          "name": "Data",
+          "description": "Data"
+        },
+        "kut": {
+          "name": "Unde",
+          "description": "Unde"
+        },
+        "tele": {
+          "name": "Încărcat la nivelul obișnuit",
+          "description": "Încărcat la nivelul obișnuit"
+        }
+      }
+    },
+    "koltseg": {
+      "name": "Adaugă cost",
+      "description": "Salvează service, asigurare sau alt cost.",
+      "fields": {
+        "auto": {
+          "name": "Mașină",
+          "description": "Nume sau număr, dacă ai mai multe."
+        },
+        "kat": {
+          "name": "Categorie",
+          "description": "Categorie"
+        },
+        "nev": {
+          "name": "Denumire",
+          "description": "Denumire"
+        },
+        "osszeg": {
+          "name": "Sumă",
+          "description": "Sumă"
+        },
+        "km": {
+          "name": "Kilometraj",
+          "description": "Kilometraj"
+        },
+        "datum": {
+          "name": "Data",
+          "description": "Data"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,242 @@
+{
+  "title": "Autónapló",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Új autó",
+        "data": {
+          "nev": "Az autó neve",
+          "rendszam": "Rendszám",
+          "ertesites": "Értesítések ide menjenek",
+          "koveto": "Helymeghatározó az útnaplóhoz",
+          "pontok_nap": "Az útvonalak megőrzése, nap",
+          "ocr_cim": "A blokkolvasó címe",
+          "ar_szenzor": "Üzemanyagár-szenzor",
+          "km_szenzor": "Az autó km-órája",
+          "tolto_szenzor": "A töltő összesített kWh-mérője",
+          "waze_regio": "Waze régió",
+          "ertesites_szenzor": "Android értesítés-szenzor"
+        },
+        "data_description": {
+          "koveto": "A telefonod a Home Assistant appból. Üresen hagyva nincs útnapló.",
+          "pontok_nap": "Ennyi nap után a térképes útvonal törlődik, a táv és a költség megmarad.",
+          "ocr_cim": "Hagyd üresen, ha a kiegészítő ezen a gépen fut.",
+          "ar_szenzor": "Literár-szenzor, például az Üzemanyagár integrációból. A „fogy az üzemanyag” értesítésbe kerül.",
+          "km_szenzor": "Ha az autód integrációja ad ilyet. Tankoláskor és töltéskor magától beíródik.",
+          "tolto_szenzor": "Fali töltő vagy okoskonnektor folyamatosan növekvő mérője. A töltés vége után 45 perccel bekerül a naplóba.",
+          "ertesites_szenzor": "Az Android HA app „Last notification” szenzora. A Mobiliti és a parkolóappok értesítéséből felveszi a díjat. Az appban csak ezeket az alkalmazásokat engedélyezd."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Beállítások",
+        "data": {
+          "nev": "Az autó neve",
+          "rendszam": "Rendszám",
+          "ertesites": "Értesítések ide menjenek",
+          "koveto": "Helymeghatározó az útnaplóhoz",
+          "pontok_nap": "Az útvonalak megőrzése, nap",
+          "ocr_cim": "A blokkolvasó címe",
+          "ar_szenzor": "Üzemanyagár-szenzor",
+          "km_szenzor": "Az autó km-órája",
+          "tolto_szenzor": "A töltő összesített kWh-mérője",
+          "waze_regio": "Waze régió",
+          "ertesites_szenzor": "Android értesítés-szenzor"
+        },
+        "data_description": {
+          "koveto": "A telefonod a Home Assistant appból. Üresen hagyva nincs útnapló.",
+          "pontok_nap": "Ennyi nap után a térképes útvonal törlődik, a táv és a költség megmarad.",
+          "ocr_cim": "Hagyd üresen, ha a kiegészítő ezen a gépen fut.",
+          "ar_szenzor": "Literár-szenzor, például az Üzemanyagár integrációból. A „fogy az üzemanyag” értesítésbe kerül.",
+          "km_szenzor": "Ha az autód integrációja ad ilyet. Tankoláskor és töltéskor magától beíródik.",
+          "tolto_szenzor": "Fali töltő vagy okoskonnektor folyamatosan növekvő mérője. A töltés vége után 45 perccel bekerül a naplóba.",
+          "ertesites_szenzor": "Az Android HA app „Last notification” szenzora. A Mobiliti és a parkolóappok értesítéséből felveszi a díjat. Az appban csak ezeket az alkalmazásokat engedélyezd."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "km": {
+        "name": "Kilométeróra"
+      },
+      "fogyasztas": {
+        "name": "Átlagfogyasztás"
+      },
+      "ft_km": {
+        "name": "Energia kilométerenként"
+      },
+      "idei_koltseg": {
+        "name": "Idei költség"
+      },
+      "kovetkezo": {
+        "name": "Következő teendő"
+      },
+      "kovetkezo_nap": {
+        "name": "Következő határidő"
+      }
+    },
+    "binary_sensor": {
+      "uton": {
+        "name": "Úton"
+      }
+    }
+  },
+  "services": {
+    "ut_indul": {
+      "name": "Út indítása",
+      "description": "Elindítja az útrögzítést. Ha már fut, nem kezd újat.",
+      "fields": {
+        "auto": {
+          "name": "Autó",
+          "description": "Név vagy rendszám, ha több autód van."
+        },
+        "lat": {
+          "name": "Szélesség",
+          "description": "A telefon helye, ha a Parancsok app átadja."
+        },
+        "lon": {
+          "name": "Hosszúság",
+          "description": "A telefon helye, ha a Parancsok app átadja."
+        }
+      }
+    },
+    "ut_vege": {
+      "name": "Út befejezése",
+      "description": "Lezárja és elmenti az utat.",
+      "fields": {
+        "auto": {
+          "name": "Autó",
+          "description": "Név vagy rendszám, ha több autód van."
+        },
+        "lat": {
+          "name": "Szélesség",
+          "description": "A telefon helye, ha a Parancsok app átadja."
+        },
+        "lon": {
+          "name": "Hosszúság",
+          "description": "A telefon helye, ha a Parancsok app átadja."
+        }
+      }
+    },
+    "parkol": {
+      "name": "Parkolóhely mentése",
+      "description": "Elmenti, hol áll az autó.",
+      "fields": {
+        "auto": {
+          "name": "Autó",
+          "description": "Név vagy rendszám, ha több autód van."
+        },
+        "lat": {
+          "name": "Szélesség",
+          "description": "A telefon helye, ha a Parancsok app átadja."
+        },
+        "lon": {
+          "name": "Hosszúság",
+          "description": "A telefon helye, ha a Parancsok app átadja."
+        }
+      }
+    },
+    "tankolas": {
+      "name": "Tankolás rögzítése",
+      "description": "Új tankolást ment.",
+      "fields": {
+        "auto": {
+          "name": "Autó",
+          "description": "Név vagy rendszám, ha több autód van."
+        },
+        "liter": {
+          "name": "Liter",
+          "description": "Liter"
+        },
+        "osszeg": {
+          "name": "Összeg",
+          "description": "Összeg"
+        },
+        "km": {
+          "name": "Kilométeróra",
+          "description": "Kilométeróra"
+        },
+        "datum": {
+          "name": "Dátum",
+          "description": "Dátum"
+        },
+        "kut": {
+          "name": "Kút",
+          "description": "Kút"
+        },
+        "tele": {
+          "name": "Tele tank",
+          "description": "Tele tank"
+        }
+      }
+    },
+    "toltes": {
+      "name": "Töltés rögzítése",
+      "description": "Új töltést ment. Összeg nélkül az otthoni áramárral számol.",
+      "fields": {
+        "auto": {
+          "name": "Autó",
+          "description": "Név vagy rendszám, ha több autód van."
+        },
+        "liter": {
+          "name": "kWh",
+          "description": "kWh"
+        },
+        "osszeg": {
+          "name": "Összeg",
+          "description": "Összeg"
+        },
+        "km": {
+          "name": "Kilométeróra",
+          "description": "Kilométeróra"
+        },
+        "datum": {
+          "name": "Dátum",
+          "description": "Dátum"
+        },
+        "kut": {
+          "name": "Hol",
+          "description": "Hol"
+        },
+        "tele": {
+          "name": "Szokásos szintig töltve",
+          "description": "Szokásos szintig töltve"
+        }
+      }
+    },
+    "koltseg": {
+      "name": "Költség rögzítése",
+      "description": "Szervizt, biztosítást vagy más költséget ment.",
+      "fields": {
+        "auto": {
+          "name": "Autó",
+          "description": "Név vagy rendszám, ha több autód van."
+        },
+        "kat": {
+          "name": "Kategória",
+          "description": "Kategória"
+        },
+        "nev": {
+          "name": "Megnevezés",
+          "description": "Megnevezés"
+        },
+        "osszeg": {
+          "name": "Összeg",
+          "description": "Összeg"
+        },
+        "km": {
+          "name": "Kilométeróra",
+          "description": "Kilométeróra"
+        },
+        "datum": {
+          "name": "Dátum",
+          "description": "Dátum"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,242 @@
+{
+  "title": "Autónapló",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Neues Auto",
+        "data": {
+          "nev": "Name des Autos",
+          "rendszam": "Kennzeichen",
+          "ertesites": "Benachrichtigungen an",
+          "koveto": "Standortquelle für das Fahrtenbuch",
+          "pontok_nap": "Routen aufbewahren, Tage",
+          "ocr_cim": "Adresse des Beleglesers",
+          "ar_szenzor": "Spritpreis-Sensor",
+          "km_szenzor": "Kilometerstand-Sensor des Autos",
+          "tolto_szenzor": "Gesamtzähler der Ladestation (kWh)",
+          "waze_regio": "Waze-Region",
+          "ertesites_szenzor": "Android-Benachrichtigungssensor"
+        },
+        "data_description": {
+          "koveto": "Dein Handy aus der Home-Assistant-App. Leer lassen für kein Fahrtenbuch.",
+          "pontok_nap": "Danach wird die Route auf der Karte gelöscht, Strecke und Kosten bleiben.",
+          "ocr_cim": "Leer lassen, wenn das Add-on auf diesem Gerät läuft.",
+          "ar_szenzor": "Sensor mit Literpreis, zum Beispiel Tankerkönig. Er erscheint in der Tankwarnung.",
+          "km_szenzor": "Falls die Integration deines Autos einen liefert. Wird beim Tanken und Laden eingetragen.",
+          "tolto_szenzor": "Fortlaufender Zähler der Wallbox oder Steckdose. 45 Minuten nach Ladeende wird die Ladung erfasst.",
+          "ertesites_szenzor": "Der Sensor „Letzte Benachrichtigung“ der Android-HA-App. Gebühren werden aus Lade- und Park-Apps gelesen. Erlaube in der HA-App nur diese Apps."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen",
+        "data": {
+          "nev": "Name des Autos",
+          "rendszam": "Kennzeichen",
+          "ertesites": "Benachrichtigungen an",
+          "koveto": "Standortquelle für das Fahrtenbuch",
+          "pontok_nap": "Routen aufbewahren, Tage",
+          "ocr_cim": "Adresse des Beleglesers",
+          "ar_szenzor": "Spritpreis-Sensor",
+          "km_szenzor": "Kilometerstand-Sensor des Autos",
+          "tolto_szenzor": "Gesamtzähler der Ladestation (kWh)",
+          "waze_regio": "Waze-Region",
+          "ertesites_szenzor": "Android-Benachrichtigungssensor"
+        },
+        "data_description": {
+          "koveto": "Dein Handy aus der Home-Assistant-App. Leer lassen für kein Fahrtenbuch.",
+          "pontok_nap": "Danach wird die Route auf der Karte gelöscht, Strecke und Kosten bleiben.",
+          "ocr_cim": "Leer lassen, wenn das Add-on auf diesem Gerät läuft.",
+          "ar_szenzor": "Sensor mit Literpreis, zum Beispiel Tankerkönig. Er erscheint in der Tankwarnung.",
+          "km_szenzor": "Falls die Integration deines Autos einen liefert. Wird beim Tanken und Laden eingetragen.",
+          "tolto_szenzor": "Fortlaufender Zähler der Wallbox oder Steckdose. 45 Minuten nach Ladeende wird die Ladung erfasst.",
+          "ertesites_szenzor": "Der Sensor „Letzte Benachrichtigung“ der Android-HA-App. Gebühren werden aus Lade- und Park-Apps gelesen. Erlaube in der HA-App nur diese Apps."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "km": {
+        "name": "Kilometerstand"
+      },
+      "fogyasztas": {
+        "name": "Durchschnittsverbrauch"
+      },
+      "ft_km": {
+        "name": "Energiekosten pro Kilometer"
+      },
+      "idei_koltseg": {
+        "name": "Kosten dieses Jahr"
+      },
+      "kovetkezo": {
+        "name": "Nächste Aufgabe"
+      },
+      "kovetkezo_nap": {
+        "name": "Nächster Termin"
+      }
+    },
+    "binary_sensor": {
+      "uton": {
+        "name": "Unterwegs"
+      }
+    }
+  },
+  "services": {
+    "ut_indul": {
+      "name": "Fahrt starten",
+      "description": "Startet die Aufzeichnung. Läuft schon eine, passiert nichts.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Name oder Kennzeichen, falls mehrere Autos."
+        },
+        "lat": {
+          "name": "Breitengrad",
+          "description": "Standort des Handys, falls übergeben."
+        },
+        "lon": {
+          "name": "Längengrad",
+          "description": "Standort des Handys, falls übergeben."
+        }
+      }
+    },
+    "ut_vege": {
+      "name": "Fahrt beenden",
+      "description": "Beendet und speichert die Fahrt.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Name oder Kennzeichen, falls mehrere Autos."
+        },
+        "lat": {
+          "name": "Breitengrad",
+          "description": "Standort des Handys, falls übergeben."
+        },
+        "lon": {
+          "name": "Längengrad",
+          "description": "Standort des Handys, falls übergeben."
+        }
+      }
+    },
+    "parkol": {
+      "name": "Parkplatz speichern",
+      "description": "Speichert, wo das Auto steht.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Name oder Kennzeichen, falls mehrere Autos."
+        },
+        "lat": {
+          "name": "Breitengrad",
+          "description": "Standort des Handys, falls übergeben."
+        },
+        "lon": {
+          "name": "Längengrad",
+          "description": "Standort des Handys, falls übergeben."
+        }
+      }
+    },
+    "tankolas": {
+      "name": "Tankvorgang erfassen",
+      "description": "Speichert einen Tankvorgang.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Name oder Kennzeichen, falls mehrere Autos."
+        },
+        "liter": {
+          "name": "Liter",
+          "description": "Liter"
+        },
+        "osszeg": {
+          "name": "Betrag",
+          "description": "Betrag"
+        },
+        "km": {
+          "name": "Kilometerstand",
+          "description": "Kilometerstand"
+        },
+        "datum": {
+          "name": "Datum",
+          "description": "Datum"
+        },
+        "kut": {
+          "name": "Tankstelle",
+          "description": "Tankstelle"
+        },
+        "tele": {
+          "name": "Vollgetankt",
+          "description": "Vollgetankt"
+        }
+      }
+    },
+    "toltes": {
+      "name": "Ladung erfassen",
+      "description": "Speichert eine Ladung. Ohne Betrag gilt der Strompreis zu Hause.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Name oder Kennzeichen, falls mehrere Autos."
+        },
+        "liter": {
+          "name": "kWh",
+          "description": "kWh"
+        },
+        "osszeg": {
+          "name": "Betrag",
+          "description": "Betrag"
+        },
+        "km": {
+          "name": "Kilometerstand",
+          "description": "Kilometerstand"
+        },
+        "datum": {
+          "name": "Datum",
+          "description": "Datum"
+        },
+        "kut": {
+          "name": "Wo",
+          "description": "Wo"
+        },
+        "tele": {
+          "name": "Bis zum üblichen Stand geladen",
+          "description": "Bis zum üblichen Stand geladen"
+        }
+      }
+    },
+    "koltseg": {
+      "name": "Kosten erfassen",
+      "description": "Speichert Service, Versicherung oder andere Kosten.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Name oder Kennzeichen, falls mehrere Autos."
+        },
+        "kat": {
+          "name": "Kategorie",
+          "description": "Kategorie"
+        },
+        "nev": {
+          "name": "Bezeichnung",
+          "description": "Bezeichnung"
+        },
+        "osszeg": {
+          "name": "Betrag",
+          "description": "Betrag"
+        },
+        "km": {
+          "name": "Kilometerstand",
+          "description": "Kilometerstand"
+        },
+        "datum": {
+          "name": "Datum",
+          "description": "Datum"
+        }
+      }
+    }
+  }
+}

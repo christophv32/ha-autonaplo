@@ -1,0 +1,242 @@
+{
+  "title": "Autónapló",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Nové auto",
+        "data": {
+          "nev": "Názov auta",
+          "rendszam": "EČV",
+          "ertesites": "Upozornenia posielať na",
+          "koveto": "Zdroj polohy pre knihu jázd",
+          "pontok_nap": "Uchovať trasy, dni",
+          "ocr_cim": "Adresa čítačky bločkov",
+          "ar_szenzor": "Senzor ceny paliva",
+          "km_szenzor": "Senzor stavu km auta",
+          "tolto_szenzor": "Celkový merač nabíjačky (kWh)",
+          "waze_regio": "Región Waze",
+          "ertesites_szenzor": "Senzor upozornení Android"
+        },
+        "data_description": {
+          "koveto": "Tvoj telefón z aplikácie Home Assistant. Ak necháš prázdne, kniha jázd nebude.",
+          "pontok_nap": "Po toľkých dňoch sa trasa na mape vymaže, vzdialenosť a náklady ostanú.",
+          "ocr_cim": "Nechaj prázdne, ak doplnok beží na tomto zariadení.",
+          "ar_szenzor": "Senzor ceny za liter. Zobrazí sa v upozornení na málo paliva.",
+          "km_szenzor": "Ak ho integrácia auta poskytuje. Doplní sa pri tankovaní a nabíjaní.",
+          "tolto_szenzor": "Stále rastúci merač wallboxu alebo zásuvky. Nabitie sa zapíše 45 minút po skončení.",
+          "ertesites_szenzor": "Senzor poslednej notifikácie z aplikácie HA pre Android. Poplatky číta z nabíjacích a parkovacích aplikácií. V aplikácii HA povoľ iba tie."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nastavenia",
+        "data": {
+          "nev": "Názov auta",
+          "rendszam": "EČV",
+          "ertesites": "Upozornenia posielať na",
+          "koveto": "Zdroj polohy pre knihu jázd",
+          "pontok_nap": "Uchovať trasy, dni",
+          "ocr_cim": "Adresa čítačky bločkov",
+          "ar_szenzor": "Senzor ceny paliva",
+          "km_szenzor": "Senzor stavu km auta",
+          "tolto_szenzor": "Celkový merač nabíjačky (kWh)",
+          "waze_regio": "Región Waze",
+          "ertesites_szenzor": "Senzor upozornení Android"
+        },
+        "data_description": {
+          "koveto": "Tvoj telefón z aplikácie Home Assistant. Ak necháš prázdne, kniha jázd nebude.",
+          "pontok_nap": "Po toľkých dňoch sa trasa na mape vymaže, vzdialenosť a náklady ostanú.",
+          "ocr_cim": "Nechaj prázdne, ak doplnok beží na tomto zariadení.",
+          "ar_szenzor": "Senzor ceny za liter. Zobrazí sa v upozornení na málo paliva.",
+          "km_szenzor": "Ak ho integrácia auta poskytuje. Doplní sa pri tankovaní a nabíjaní.",
+          "tolto_szenzor": "Stále rastúci merač wallboxu alebo zásuvky. Nabitie sa zapíše 45 minút po skončení.",
+          "ertesites_szenzor": "Senzor poslednej notifikácie z aplikácie HA pre Android. Poplatky číta z nabíjacích a parkovacích aplikácií. V aplikácii HA povoľ iba tie."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "km": {
+        "name": "Stav km"
+      },
+      "fogyasztas": {
+        "name": "Priemerná spotreba"
+      },
+      "ft_km": {
+        "name": "Energia na kilometer"
+      },
+      "idei_koltseg": {
+        "name": "Náklady tento rok"
+      },
+      "kovetkezo": {
+        "name": "Najbližšia úloha"
+      },
+      "kovetkezo_nap": {
+        "name": "Najbližší termín"
+      }
+    },
+    "binary_sensor": {
+      "uton": {
+        "name": "Na ceste"
+      }
+    }
+  },
+  "services": {
+    "ut_indul": {
+      "name": "Spustiť jazdu",
+      "description": "Spustí záznam jazdy. Ak už beží, nič sa nestane.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Názov alebo EČV, ak máš viac áut."
+        },
+        "lat": {
+          "name": "Zemepisná šírka",
+          "description": "Poloha telefónu, ak ju skratka odovzdá."
+        },
+        "lon": {
+          "name": "Zemepisná dĺžka",
+          "description": "Poloha telefónu, ak ju skratka odovzdá."
+        }
+      }
+    },
+    "ut_vege": {
+      "name": "Ukončiť jazdu",
+      "description": "Ukončí a uloží jazdu.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Názov alebo EČV, ak máš viac áut."
+        },
+        "lat": {
+          "name": "Zemepisná šírka",
+          "description": "Poloha telefónu, ak ju skratka odovzdá."
+        },
+        "lon": {
+          "name": "Zemepisná dĺžka",
+          "description": "Poloha telefónu, ak ju skratka odovzdá."
+        }
+      }
+    },
+    "parkol": {
+      "name": "Uložiť miesto parkovania",
+      "description": "Uloží, kde stojí auto.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Názov alebo EČV, ak máš viac áut."
+        },
+        "lat": {
+          "name": "Zemepisná šírka",
+          "description": "Poloha telefónu, ak ju skratka odovzdá."
+        },
+        "lon": {
+          "name": "Zemepisná dĺžka",
+          "description": "Poloha telefónu, ak ju skratka odovzdá."
+        }
+      }
+    },
+    "tankolas": {
+      "name": "Zapísať tankovanie",
+      "description": "Uloží nové tankovanie.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Názov alebo EČV, ak máš viac áut."
+        },
+        "liter": {
+          "name": "Litre",
+          "description": "Litre"
+        },
+        "osszeg": {
+          "name": "Suma",
+          "description": "Suma"
+        },
+        "km": {
+          "name": "Stav km",
+          "description": "Stav km"
+        },
+        "datum": {
+          "name": "Dátum",
+          "description": "Dátum"
+        },
+        "kut": {
+          "name": "Čerpačka",
+          "description": "Čerpačka"
+        },
+        "tele": {
+          "name": "Plná nádrž",
+          "description": "Plná nádrž"
+        }
+      }
+    },
+    "toltes": {
+      "name": "Zapísať nabitie",
+      "description": "Uloží nabitie. Bez sumy sa použije domáca cena elektriny.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Názov alebo EČV, ak máš viac áut."
+        },
+        "liter": {
+          "name": "kWh",
+          "description": "kWh"
+        },
+        "osszeg": {
+          "name": "Suma",
+          "description": "Suma"
+        },
+        "km": {
+          "name": "Stav km",
+          "description": "Stav km"
+        },
+        "datum": {
+          "name": "Dátum",
+          "description": "Dátum"
+        },
+        "kut": {
+          "name": "Kde",
+          "description": "Kde"
+        },
+        "tele": {
+          "name": "Nabité na obvyklú úroveň",
+          "description": "Nabité na obvyklú úroveň"
+        }
+      }
+    },
+    "koltseg": {
+      "name": "Zapísať náklad",
+      "description": "Uloží servis, poistenie alebo iný náklad.",
+      "fields": {
+        "auto": {
+          "name": "Auto",
+          "description": "Názov alebo EČV, ak máš viac áut."
+        },
+        "kat": {
+          "name": "Kategória",
+          "description": "Kategória"
+        },
+        "nev": {
+          "name": "Názov",
+          "description": "Názov"
+        },
+        "osszeg": {
+          "name": "Suma",
+          "description": "Suma"
+        },
+        "km": {
+          "name": "Stav km",
+          "description": "Stav km"
+        },
+        "datum": {
+          "name": "Dátum",
+          "description": "Dátum"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,242 @@
+{
+  "title": "Autónapló",
+  "config": {
+    "step": {
+      "user": {
+        "title": "New car",
+        "data": {
+          "nev": "Car name",
+          "rendszam": "Number plate",
+          "ertesites": "Send notifications to",
+          "koveto": "Location source for the trip log",
+          "pontok_nap": "Keep routes for, days",
+          "ocr_cim": "Receipt reader address",
+          "ar_szenzor": "Fuel price sensor",
+          "km_szenzor": "Car mileage sensor",
+          "tolto_szenzor": "Charger total kWh meter",
+          "waze_regio": "Waze region",
+          "ertesites_szenzor": "Android notification sensor"
+        },
+        "data_description": {
+          "koveto": "Your phone from the Home Assistant app. Leave empty for no trip log.",
+          "pontok_nap": "After this many days the route on the map is deleted; distance and cost stay.",
+          "ocr_cim": "Leave empty if the add-on runs on this machine.",
+          "ar_szenzor": "A price per litre sensor. It is added to the low fuel notification.",
+          "km_szenzor": "If your car's integration provides one. It is filled in when you refuel or charge.",
+          "tolto_szenzor": "The ever-increasing meter of a wallbox or smart plug. A charge is logged 45 minutes after it ends.",
+          "ertesites_szenzor": "The Last notification sensor of the Android HA app. Fees are read from charging and parking app notifications. Allow only those apps in the HA app."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "data": {
+          "nev": "Car name",
+          "rendszam": "Number plate",
+          "ertesites": "Send notifications to",
+          "koveto": "Location source for the trip log",
+          "pontok_nap": "Keep routes for, days",
+          "ocr_cim": "Receipt reader address",
+          "ar_szenzor": "Fuel price sensor",
+          "km_szenzor": "Car mileage sensor",
+          "tolto_szenzor": "Charger total kWh meter",
+          "waze_regio": "Waze region",
+          "ertesites_szenzor": "Android notification sensor"
+        },
+        "data_description": {
+          "koveto": "Your phone from the Home Assistant app. Leave empty for no trip log.",
+          "pontok_nap": "After this many days the route on the map is deleted; distance and cost stay.",
+          "ocr_cim": "Leave empty if the add-on runs on this machine.",
+          "ar_szenzor": "A price per litre sensor. It is added to the low fuel notification.",
+          "km_szenzor": "If your car's integration provides one. It is filled in when you refuel or charge.",
+          "tolto_szenzor": "The ever-increasing meter of a wallbox or smart plug. A charge is logged 45 minutes after it ends.",
+          "ertesites_szenzor": "The Last notification sensor of the Android HA app. Fees are read from charging and parking app notifications. Allow only those apps in the HA app."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "km": {
+        "name": "Mileage"
+      },
+      "fogyasztas": {
+        "name": "Average consumption"
+      },
+      "ft_km": {
+        "name": "Energy cost per kilometre"
+      },
+      "idei_koltseg": {
+        "name": "Cost this year"
+      },
+      "kovetkezo": {
+        "name": "Next task"
+      },
+      "kovetkezo_nap": {
+        "name": "Next deadline"
+      }
+    },
+    "binary_sensor": {
+      "uton": {
+        "name": "Driving"
+      }
+    }
+  },
+  "services": {
+    "ut_indul": {
+      "name": "Start trip",
+      "description": "Starts trip recording. Does nothing if one is running.",
+      "fields": {
+        "auto": {
+          "name": "Car",
+          "description": "Name or plate, if you have several cars."
+        },
+        "lat": {
+          "name": "Latitude",
+          "description": "Phone location, if the Shortcuts app passes it."
+        },
+        "lon": {
+          "name": "Longitude",
+          "description": "Phone location, if the Shortcuts app passes it."
+        }
+      }
+    },
+    "ut_vege": {
+      "name": "End trip",
+      "description": "Ends and saves the trip.",
+      "fields": {
+        "auto": {
+          "name": "Car",
+          "description": "Name or plate, if you have several cars."
+        },
+        "lat": {
+          "name": "Latitude",
+          "description": "Phone location, if the Shortcuts app passes it."
+        },
+        "lon": {
+          "name": "Longitude",
+          "description": "Phone location, if the Shortcuts app passes it."
+        }
+      }
+    },
+    "parkol": {
+      "name": "Save parking spot",
+      "description": "Saves where the car is parked.",
+      "fields": {
+        "auto": {
+          "name": "Car",
+          "description": "Name or plate, if you have several cars."
+        },
+        "lat": {
+          "name": "Latitude",
+          "description": "Phone location, if the Shortcuts app passes it."
+        },
+        "lon": {
+          "name": "Longitude",
+          "description": "Phone location, if the Shortcuts app passes it."
+        }
+      }
+    },
+    "tankolas": {
+      "name": "Add fill-up",
+      "description": "Saves a new fill-up.",
+      "fields": {
+        "auto": {
+          "name": "Car",
+          "description": "Name or plate, if you have several cars."
+        },
+        "liter": {
+          "name": "Litres",
+          "description": "Litres"
+        },
+        "osszeg": {
+          "name": "Amount",
+          "description": "Amount"
+        },
+        "km": {
+          "name": "Mileage",
+          "description": "Mileage"
+        },
+        "datum": {
+          "name": "Date",
+          "description": "Date"
+        },
+        "kut": {
+          "name": "Station",
+          "description": "Station"
+        },
+        "tele": {
+          "name": "Full tank",
+          "description": "Full tank"
+        }
+      }
+    },
+    "toltes": {
+      "name": "Add charge",
+      "description": "Saves a new charge. Without an amount the home electricity price is used.",
+      "fields": {
+        "auto": {
+          "name": "Car",
+          "description": "Name or plate, if you have several cars."
+        },
+        "liter": {
+          "name": "kWh",
+          "description": "kWh"
+        },
+        "osszeg": {
+          "name": "Amount",
+          "description": "Amount"
+        },
+        "km": {
+          "name": "Mileage",
+          "description": "Mileage"
+        },
+        "datum": {
+          "name": "Date",
+          "description": "Date"
+        },
+        "kut": {
+          "name": "Where",
+          "description": "Where"
+        },
+        "tele": {
+          "name": "Charged to the usual level",
+          "description": "Charged to the usual level"
+        }
+      }
+    },
+    "koltseg": {
+      "name": "Add cost",
+      "description": "Saves a service, insurance or other cost.",
+      "fields": {
+        "auto": {
+          "name": "Car",
+          "description": "Name or plate, if you have several cars."
+        },
+        "kat": {
+          "name": "Category",
+          "description": "Category"
+        },
+        "nev": {
+          "name": "Name",
+          "description": "Name"
+        },
+        "osszeg": {
+          "name": "Amount",
+          "description": "Amount"
+        },
+        "km": {
+          "name": "Mileage",
+          "description": "Mileage"
+        },
+        "datum": {
+          "name": "Date",
+          "description": "Date"
+        }
+      }
+    }
+  }
+}
