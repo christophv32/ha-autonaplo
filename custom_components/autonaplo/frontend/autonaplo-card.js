@@ -86,8 +86,10 @@ label.p{display:flex;justify-content:space-between;align-items:center;min-height
 .cim{display:inline-block;font-size:12px;line-height:20px;padding:0 8px;border-radius:10px;background:rgba(255,255,255,.12);margin-left:6px}.cim.c{background:#fff;color:#0c0e12}
 .pip{width:28px;height:28px;border-radius:14px;flex:none;border:2px solid #69717f;display:flex;align-items:center;justify-content:center}.pip.van{background:#fff;border-color:#fff;color:#0c0e12}
 .fk{position:relative}.fk button{position:absolute;right:8px;top:8px;background:rgba(16,18,23,.82)}
-.k.telo{max-width:none;border-radius:0;min-height:calc(100vh - var(--fent,56px));min-height:calc(100dvh - var(--fent,56px))}
-.k.telo .nav{bottom:max(12px,env(safe-area-inset-bottom))}.k.telo .nav{isolation:isolate;background:none;border-color:transparent}.k.telo .nav:after{content:"";position:absolute;inset:0;border-radius:32px;background:#262a32;border:1px solid rgba(255,255,255,.14);z-index:-1}.k.telo .nav:before{content:"";position:absolute;inset:-22px -17px calc(0px - max(16px,env(safe-area-inset-bottom)));background:linear-gradient(transparent,#101217 55%);z-index:-2;pointer-events:none}
+.k.telo{max-width:none;border-radius:0;min-height:calc(100vh - var(--fent,56px) - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - var(--fent,56px) - env(safe-area-inset-bottom,0px));box-shadow:0 60px 0 #101217}
+/* átlátszó HA-fejléc alatt ne látsszon át a görgetett tartalom */
+.k.telo:before{content:"";position:sticky;top:0;flex:none;height:var(--fent,56px);margin-top:calc(0px - var(--fent,56px));background:#171b24;z-index:2;pointer-events:none}
+.k.telo .nav{bottom:max(12px,env(safe-area-inset-bottom));margin-bottom:max(0px,16px - env(safe-area-inset-bottom,0px))}.k.telo .nav{isolation:isolate;background:none;border-color:transparent}.k.telo .nav:after{content:"";position:absolute;inset:0;border-radius:32px;background:#262a32;border:1px solid rgba(255,255,255,.14);z-index:-1}.k.telo .nav:before{content:"";position:absolute;inset:-22px -17px calc(-8px - max(16px,env(safe-area-inset-bottom)));background:linear-gradient(transparent,#101217 55%);z-index:-2;pointer-events:none}
 @media(max-width:379px){.t b{font-size:17px}}.k.telo .toast{bottom:calc(76px + max(12px,env(safe-area-inset-bottom)))}
 .ures{padding:26px 16px;text-align:center;color:var(--d)}
 .toast{position:sticky;bottom:88px;margin:0 20px;z-index:4;background:#fff;color:#12151b;border-radius:16px;padding:12px 16px;font-size:15px}
