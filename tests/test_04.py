@@ -234,3 +234,26 @@ def test_mol_jet_mpetrol():
     # olvashatatlan kedvezmény: a kisebb végösszeg elárulja
     r=ertelmez(MOL.replace("-206 eC00","2Q6").split("\n")); assert not r["biztos"] and "Kedvezmény" in r["figyelmeztetes"][0]
     assert not ertelmez(JET.replace("43,46","48,46").split("\n"))["biztos"]
+def test_kedvezmeny_formak():
+    from custom_components.autonaplo.blokk import ertelmez, ismert_kut
+    f=lambda s:(lambda e:(e["kut"],e["uzemanyag"],e["liter"],e["osszeg"],e["kedvezmeny"],e["biztos"]))(ertelmez(s.split("\n")))
+    # elöl álló áfakód
+    assert f("MINTA CARGO KFT\nNYUGTA\nC27 GAZOLAJ B7/BIO\n26,7 LITER * 743 FT/LITER 19 838\nEC27 ENGEDMÉNY: -3 418\nOSSZESEN: 16 420 FT")==("Minta Cargo","Dízel",26.7,16420,3418,True)
+    assert f("MINTA CARGO KFT\nNYUGTA\nC27 ESZ95/E10 ÓLMOZATLAN BENZIN #NB#\n39,32 LITER * 631 FT/LITER 24 811\nEC27 ENGEDMÉNY: -1 416\nCOO COCA-COLA 0,5 L 590\nEO0 DRS VISSZAVÁLTASI DÍJ PET 50\nÖSSZESEN: 24 035 FT")[3:5]==(23395,1416)
+    # bolti tétel az üzemanyag előtt, elírt végösszeg
+    assert f("ORLEN\nNYUGTA\nASVANYVIZ 2L PET 219 C00\nVISSZAVALTASI DIJ 1 DB 50 E00\n5 48,08 I X 661 Ft\nEFECTA DIESEL 31 781 C00\nENGEDMÉNY -481e C00\nOSZEZSEN: 31 569 Ft")[3:]==(31300,481,True)
+    # OMV hatósági ár, olvashatatlan ÖSSZESEN
+    assert f("OMV HUNGARIA KFT\nNYUGTA\nC27 ×1 0MV Super 95 #NB#\n37.03 L * 662.9 Ft/L 24 547\neC27 xHATOSAGI AR -2 514\nSESENO 22 033 Ft\nBANKKARTYA 22 033 Ft")[3:]==(22033,2514,True)
+    # MOL védett ár és 1 Ft-os tétel
+    assert f("MOL Nyrt.\nNYUGTA\n38,850 L* 698,00 Ft /L\nEVO 95 BENZIN #NB# 27 117 C00\nTOLTÉSI HELY: 3\nR:VEDETT AR -4 002 eC00\nCIKKSZAM:262460\nVEDETT AR BENZIN 1 C00\nR:VEDETT AR -1 ec00\nOSSZESEN: 23 115 Ft")[3:]==(23115,4002,True)
+    # kerek liter, kis kút neve, Shell jelölés
+    assert f("MÁV Személyszállítási Zrt.\nMINTA KÚT\nNYUGTA\nCOO ESZ 95 E10\n40 L * 600 FT 24 000\nÖSSZESEN: 24 000 FT")==("Minta kút","Benzin",40,24000,0 or None,True)
+    assert f("SHELL HUNGARY ZRT.\nNYUGTA\nCO0 *01 FS D #NG#\n49,56 L * 659 Ft/1 32 660\nÖSSZESEN: 32 660 Ft")[:2]==("Shell","Dízel")
+    assert ismert_kut("Minta Olaj",["OMV","Mínta Olaj"])=="Mínta Olaj" and ismert_kut("Shell",["MOL"])=="Shell" and ismert_kut(None,["MOL"]) is None
+def test_kmora():
+    s=["160180200","180200","120 240","222333","473.1","km/h"]
+    assert L.km_kepbol(s,None)==222333==L.km_kepbol(s,222000) and L.km_kepbol(["160180200","473.1"],None) is None and L.km_kepbol(["240000","556.7"],None)==240000
+    import importlib.util
+    sp=importlib.util.spec_from_file_location("szerver",Path(__file__).parent.parent/"autonaplo_ocr/szerver.py"); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+    v=m.szavaz
+    assert v(["23810","238101","238101","238101","23810"])=="238101" and v(["25120","25120","251201"])=="?" and v(["144444","244444","44444"])=="?" and v(["224500","224508","224500"])=="224500"
