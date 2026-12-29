@@ -15,6 +15,37 @@ def _tiszta(s: str) -> str:
     return "".join(c for c in str(s) if 32 <= ord(c) < 0x180 or c in "ȘșȚț–—‘’“”„•…€×")
 
 
+def _grafikon(p, o: dict, t: Szotar) -> None:
+    """A km-állás alakulása: a vevő látja, hogy folyamatos."""
+    kmk = sorted({(x["datum"], x["km"]) for x in [*o["tank"]["sorok"], *o["tolt"]["sorok"], *o["koltseg"]] if x.get("km") is not None and not x.get("km_hiba")})
+    tiszta: list[tuple[str, int]] = []
+    for d, k in kmk:
+        if not tiszta or k >= tiszta[-1][1]:
+            tiszta.append((d, k))
+    if len(tiszta) < 3 or tiszta[0][0] == tiszta[-1][0] or tiszta[0][1] == tiszta[-1][1]:
+        return
+    a, z = (date.fromisoformat(tiszta[i][0]).toordinal() for i in (0, -1))
+    lo, hi, x0, w, h = tiszta[0][1], tiszta[-1][1], p.l_margin, p.epw, 30
+    p.ln(4)
+    p.set_font("L", "B", 11)
+    p.cell(w, 6, t("Kilométeróra-állások"), new_x="LMARGIN", new_y="NEXT")
+    y0 = p.get_y() + 2
+    p.set_draw_color(200)
+    p.set_line_width(0.2)
+    p.line(x0, y0 + h, x0 + w, y0 + h)
+    p.set_draw_color(255, 91, 69)
+    p.set_line_width(0.7)
+    p.polyline([(x0 + (date.fromisoformat(d).toordinal() - a) / (z - a) * w, y0 + h - (k - lo) / (hi - lo) * h) for d, k in tiszta])
+    p.set_draw_color(0)
+    p.set_line_width(0.2)
+    p.set_xy(x0, y0 + h + 1)
+    p.set_font("L", size=9)
+    p.set_text_color(80)
+    p.cell(w / 2, 5, f"{tiszta[0][0][:4]}: {t.szam(lo)} km")
+    p.cell(w / 2, 5, f"{tiszta[-1][0][:4]}: {t.szam(hi)} km", align="R", new_x="LMARGIN", new_y="NEXT")
+    p.set_text_color(0)
+
+
 def keszit(o: dict, koltseggel: bool, t: Szotar) -> bytes:
     """Az összesítésből PDF."""
     from fpdf import FPDF
@@ -60,6 +91,7 @@ def keszit(o: dict, koltseggel: bool, t: Szotar) -> bytes:
     if koltseggel and m:
         p.cell(w, 6.5, f"{t('Szervizre költve összesen')}: {t.penz(sum(k['osszeg'] for k in m))}", new_x="LMARGIN", new_y="NEXT")
 
+    _grafikon(p, o, t)
     if not m:
         p.ln(6)
         p.cell(w, 7, t("Még nincs rögzített szervizmunka."), new_x="LMARGIN", new_y="NEXT")
@@ -84,6 +116,14 @@ def keszit(o: dict, koltseggel: bool, t: Szotar) -> bytes:
             p.set_xy(p.l_margin, ala)
         p.set_font("L", size=10)
         p.set_text_color(80)
+        for x in k.get("tetelek", []):
+            y = p.get_y()
+            p.multi_cell(w - jobb, 5, f"– {_tiszta(x['nev'])}", new_x="LMARGIN", new_y="NEXT")
+            if koltseggel and x["osszeg"] and p.get_y() > y:
+                ala = p.get_y()
+                p.set_xy(p.l_margin + w - jobb, ala - 5)
+                p.cell(jobb, 5, t.penz(x["osszeg"]), align="R")
+                p.set_xy(p.l_margin, ala)
         p.cell(w, 5, _nap(k["datum"]) + (f"  {_sz(k['km'])} km" if k.get("km") is not None else ""), new_x="LMARGIN", new_y="NEXT")
         p.set_text_color(0)
         p.ln(2)

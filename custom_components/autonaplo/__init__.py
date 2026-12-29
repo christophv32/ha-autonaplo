@@ -1,6 +1,8 @@
 """Autónapló: tankolás, költségek, emlékeztetők és útnapló."""
 from __future__ import annotations
 
+import asyncio
+import logging
 from pathlib import Path
 
 import voluptuous as vol
@@ -19,12 +21,46 @@ from .kepek import ExportView, ImportView, KepLekeres, KepView, PdfView, UtakVie
 from .naplo import Naplo
 from .nyelv import Hiba
 
+_LOGGER = logging.getLogger(__name__)
+KARTYA = f"/{DOMAIN}_fajlok/autonaplo-card.js"
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 AutonaploEntry = ConfigEntry[Naplo]
 
 _AUTO = {vol.Optional("auto"): cv.string}
 _HELY = {**_AUTO, vol.Inclusive("lat", "hely"): cv.latitude, vol.Inclusive("lon", "hely"): cv.longitude}
+
+
+def _eroforrasok(hass: HomeAssistant):
+    """A dashboard-erőforrások, ha a felületről kezelhetők (YAML-módban nem)."""
+    r = getattr(hass.data.get("lovelace"), "resources", None)
+    return r if hasattr(r, "async_create_item") else None
+
+
+async def _kartya_be(hass: HomeAssistant) -> None:
+    """A kártya felvétele az erőforrások közé.
+
+    Így a dashboard tölti be, a felület indulása után. Az add_extra_js_url néha megelőzi a felületet, és olyankor a kártya elvész.
+    """
+    url, a = f"{KARTYA}?v={VERZIO}", hass.data.setdefault(f"{DOMAIN}_kartya", {"zar": asyncio.Lock(), "extra": False})
+    async with a["zar"]:
+        try:
+            if r := _eroforrasok(hass):
+                # betöltés nélkül a mentés felülírná a többi kártyát
+                await r.async_get_info()
+                van = [x for x in r.async_items() if x["url"].split("?")[0] == KARTYA]
+                if not van:
+                    await r.async_create_item({"res_type": "module", "url": url})
+                elif van[0]["url"] != url:
+                    await r.async_update_item(van[0]["id"], {"res_type": "module", "url": url})
+                for x in van[1:]:
+                    await r.async_delete_item(x["id"])
+                return
+        except Exception:  # noqa: BLE001 - a napló kártya nélkül is működjön
+            _LOGGER.exception("A kártyát nem sikerült felvenni az erőforrások közé")
+        if not a["extra"]:
+            a["extra"] = True
+            add_extra_js_url(hass, url)
 
 
 def _naplo(hass: HomeAssistant, call: ServiceCall) -> Naplo:
@@ -41,7 +77,6 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Közös részek: kártya, websocket, műveletek."""
     mappa = Path(__file__).parent / "frontend"
     await hass.http.async_register_static_paths([StaticPathConfig(f"/{DOMAIN}_fajlok", str(mappa), True)])
-    add_extra_js_url(hass, f"/{DOMAIN}_fajlok/autonaplo-card.js?v={VERZIO}")
     api.regisztral(hass)
     for v in (KepView, KepLekeres, PdfView, ImportView, ExportView, UtakView):
         hass.http.register_view(v())
@@ -89,6 +124,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: AutonaploEntry) -> bool:
     """Egy autó betöltése."""
+    await _kartya_be(hass)
     naplo = Naplo(hass, entry)
     await naplo.betolt()
     entry.runtime_data = naplo
@@ -113,3 +149,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: AutonaploEntry) -> bool
 async def async_remove_entry(hass: HomeAssistant, entry: AutonaploEntry) -> None:
     """Az autó törlésekor a tárolt adat is törlődik."""
     await Naplo(hass, entry).torol_mindent()
+    if not [e for e in hass.config_entries.async_entries(DOMAIN) if e.entry_id != entry.entry_id] and (r := _eroforrasok(hass)):
+        await r.async_get_info()
+        for x in [x for x in r.async_items() if x["url"].split("?")[0] == KARTYA]:
+            await r.async_delete_item(x["id"])

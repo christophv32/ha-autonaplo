@@ -22,7 +22,7 @@ from . import csvfajl
 from . import logika as L
 from .kepek import AZON, mappa, pdf_szoveg
 from .nyelv import Hiba, Szotar, betolt
-from .const import CONF_AR, CONF_KM, CONF_MOBIL, CONF_TOLTO, ERTESITESEK, HAJTASOK, CONF_ERTESITES, CONF_KOVETO, CONF_NEV, CONF_PONTOK_NAP, CONF_RENDSZAM, CONF_WAZE_REGIO, DOMAIN, IRATOK, JEL, KATEGORIAK, KEREKEK, SZEZON, TIPUSOK, UTCEL
+from .const import CONF_AR, CONF_KM, CONF_MOBIL, CONF_TOLTO, ERTESITESEK, HAJTASOK, CONF_ERTESITES, CONF_KOVETO, CONF_NEV, CONF_PONTOK_NAP, CONF_RENDSZAM, CONF_WAZE_REGIO, DOMAIN, IRATOK, JEL, KATEGORIAK, ADATLAP, KEREKEK, SZEZON, TIPUSOK, UTCEL
 
 _LOG = logging.getLogger(__name__)
 LISTAK = ("tankolas", "toltes", "koltseg", "emlekezteto", "oraallas", "utak")
@@ -255,11 +255,18 @@ class Naplo:
                     self.adat["auto"][k] = _szam(d[k], nev, 0, felso, False)
             if isinstance(d.get("ertesit"), dict):
                 self.adat["auto"]["ertesit"] = {k: bool(d["ertesit"].get(k, self._kell(k))) for k in ERTESITESEK}
+            for k, nev in (("vetelar", "vételár"), ("mai_ertek", "mai érték")):
+                if k in d:
+                    self.adat["auto"][k] = _szam(d[k], nev, 0, 1e9, False)
             if "terites" in d:
                 self.adat["auto"]["terites"] = _szam(d["terites"], "térítés", 0, 1000, False)
             szin = str(d.get("szin", ""))
             if len(szin) == 7 and szin[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in szin[1:]):
                 self.adat["auto"]["szin"] = szin.lower()
+            self.valtozott()
+            return {"figyelmeztetes": None}
+        if fajta == "adatlap":
+            self.adat["auto"]["adatlap"] = {k: x for k in ADATLAP if (x := _szoveg(d.get(k), 300 if k == "megj" else 60))}
             self.valtozott()
             return {"figyelmeztetes": None}
         if fajta == "toltesek":
@@ -284,14 +291,24 @@ class Naplo:
                   "osszeg": self._penz(ossz), "ar": L.kerek(ossz / liter), "kut": _szoveg(d.get("kut")), "tele": bool(d.get("tele", True))}
             if d.get("kimaradt"):
                 uj["kimaradt"] = True
+            if fajta == "tankolas":
+                regi = next((t for t in self.adat["tankolas"] if t["id"] == d.get("id")), None)
+                piac = regi.get("piac") if regi else self._ertek(self.opcio.get(CONF_AR)) if uj["datum"] == _datum(None) else None
+                # csak akkor hasonlítjuk, ha a szenzor valóban ilyen üzemanyag ára lehet
+                if piac and uj["ar"] and 0.6 < uj["ar"] / piac < 1.6:
+                    uj["piac"] = L.kerek(piac)
             tobbi = [t for k in ("tankolas", "toltes") for t in self.adat[k] if t["id"] != d.get("id")]
             if figy := L.km_figyelmeztetes(uj["km"], tobbi, uj["datum"]):
                 figy = self.t(*figy)
         elif fajta == "koltseg":
             if d.get("kat") not in KATEGORIAK:
                 raise Hiba("Ismeretlen kategória.")
-            uj = {"datum": _datum(d.get("datum")), "kat": d["kat"], "nev": _szoveg(d.get("nev")) or "Költség",
-                  "osszeg": self._penz(_szam(d.get("osszeg"), "összeg", 0, 1e8)), "km": _egesz(d.get("km"), "km")}
+            tet = [{"nev": n, "osszeg": self._penz(_szam(t.get("osszeg"), "összeg", 0, 1e8, False) or 0)} for t in (d.get("tetelek") or [])[:40] if isinstance(t, dict) and (n := _szoveg(t.get("nev")))]
+            ossz = _szam(d.get("osszeg"), "összeg", 0, 1e8, not tet)
+            uj = {"datum": _datum(d.get("datum")), "kat": d["kat"], "nev": _szoveg(d.get("nev")) or _szoveg(", ".join(t["nev"] for t in tet)) or "Költség",
+                  "osszeg": self._penz(sum(t["osszeg"] for t in tet) if ossz is None else ossz), "km": _egesz(d.get("km"), "km")}
+            if tet:
+                uj["tetelek"] = tet
         elif fajta == "emlekezteto":
             uj = {"nev": _szoveg(d.get("nev")), "datum": _datum(d.get("datum"), False), "km": _egesz(d.get("km"), "km"),
                   "ismet_ho": _egesz(d.get("ismet_ho"), "ismétlés", 240) or None, "ismet_km": _egesz(d.get("ismet_km"), "ismétlés") or None,
@@ -316,6 +333,10 @@ class Naplo:
             lista[i] = {"id": d["id"], **uj}
         else:
             lista.append({"id": uuid4().hex[:12], **uj})
+            if fajta == "koltseg":
+                # egy szervizben több teendő is elkészülhet
+                for azon in {str(x) for x in d.get("kesz") or []}:
+                    self._leptet(azon, uj["datum"], uj["km"])
         self.valtozott()
         return {"figyelmeztetes": figy}
 
@@ -686,15 +707,13 @@ class Naplo:
         if e is None:
             raise Hiba("Ez a teendő már nincs meg.")
         nap, km = _datum(d.get("datum")), _egesz(d.get("km"), "km")
-        if km is None:
-            km = self.becsult_km()
-            mentett_km = None
-        else:
-            mentett_km = km
-        await self.ment("koltseg", {"kat": e.get("kat", "szerviz"), "nev": e["nev"], "osszeg": d.get("osszeg") or 0, "datum": nap, "km": mentett_km})
-        uj = L.kovetkezo(e, date.fromisoformat(nap), km)
-        self.adat["emlekezteto"] = [x for x in self.adat["emlekezteto"] if x["id"] != azon] + ([uj] if uj and (uj["datum"] or uj["km"]) else [])
-        self.valtozott()
+        await self.ment("koltseg", {"kat": e.get("kat", "szerviz"), "nev": e["nev"], "osszeg": d.get("osszeg") or 0, "datum": nap, "km": km, "kesz": [azon]})
+
+    def _leptet(self, azon: str, nap: str, km: int | None) -> None:
+        """Elvégzett teendő: a következő esedékesség, vagy lekerül a listáról."""
+        if e := next((x for x in self.adat["emlekezteto"] if x["id"] == azon), None):
+            uj = L.kovetkezo(e, date.fromisoformat(nap), self.becsult_km() if km is None else km)
+            self.adat["emlekezteto"] = [x for x in self.adat["emlekezteto"] if x["id"] != azon] + ([uj] if uj and (uj["datum"] or uj["km"]) else [])
 
     # ---- emlékeztetők ----
     async def _reggel(self, _most: datetime) -> None:
@@ -760,6 +779,9 @@ class Naplo:
         if nagy[0]:
             nevek = {"szerviz": "Szerviz", "biztositas": "Biztosítás", "parkolas": "Parkolás", "egyeb": "Matrica, egyéb"}
             r.append(f"{self.t(nevek[nagy[1]])}: {self.t.penz(nagy[0])}.")
+        if elozo.month == 12:
+            ev = [h for k, h in o["havi"].items() if k[:4] == str(elozo.year)]
+            r.append(self.t("Az egész év: {0} és {1} km.", self.t.penz(sum(map(ossz, ev))), self.t.szam(sum(h["km"] for h in ev))))
         await self._ertesit(" ".join(r))
 
     async def keves_uzemanyag(self) -> None:

@@ -191,6 +191,10 @@ def beolvas(adat: bytes, ma: str, penznem: str = "HUF") -> dict:
             tankart = "tele" in o and _norm(fej[o["tele"]]) == "tankart"
             for r in sorok:
                 d, l = olvas(v(r, "datum")), szam(v(r, "liter"))
+                # vegyes napló: liter nélküli, de megnevezett és árazott sor szerviz vagy más költség
+                if d and d <= ma and not l and (nev := v(r, "nev") or v(r, "kat")) and (x := szam(v(r, "osszeg"), True)) and x > 0:
+                    ktg.append({"datum": d, "kat": kategoria(f"{v(r, 'kat')} {nev}"), "nev": nev[:80], "osszeg": penz(x), "km": km(r)})
+                    continue
                 if not d or d > ma or not l or not 0 < l * szorzo <= 500:
                     rossz += 1
                     continue
@@ -253,7 +257,7 @@ def fuelio(auto: dict, tankolas: list[dict], koltseg: list[dict], kwh: bool = Fa
     w.writerows([["## CostCategories"], ["CostTypeID", "Name", "priority", "color"], *([a, b, 0, ""] for a, b in SAJAT_KAT.values()), ["## Costs"],
                  ["CostTitle", "Date", "Odo", "CostTypeID", "Notes", "Cost", "flag", "idR", "read", "RemindOdo", "RemindDate", "isTemplate", "RepeatOdo", "RepeatMonths", "isIncome", "UniqueId"]])
     for i, k in enumerate(koltseg, 1):
-        w.writerow([k["nev"], k["datum"], k["km"] if k.get("km") is not None else 0, SAJAT_KAT[k["kat"]][0], "", k["osszeg"], 0, 0, 1, 0, "", 0, 0, 0, 0, i])
+        w.writerow([k["nev"], k["datum"], k["km"] if k.get("km") is not None else 0, SAJAT_KAT[k["kat"]][0], ", ".join(t["nev"] for t in k.get("tetelek", [])), k["osszeg"], 0, 0, 1, 0, "", 0, 0, 0, 0, i])
     return ki.getvalue()
 
 

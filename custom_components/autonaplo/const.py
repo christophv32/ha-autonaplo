@@ -1,6 +1,6 @@
 """Állandók."""
 DOMAIN = "autonaplo"
-VERZIO = "0.5.2"
+VERZIO = "0.6.0"
 CONF_NEV = "nev"
 CONF_RENDSZAM = "rendszam"
 CONF_KOVETO = "koveto"
@@ -19,6 +19,7 @@ ERTESITESEK = ("havi", "keves", "fogy")
 # saját (helyi) és a GitHub-tárolóból telepített kiegészítő
 OCR_CIMEK = ("http://local-autonaplo-ocr:8099", "http://d11284a9-autonaplo-ocr:8099")
 IRATOK = ("biztositas", "forgalmi", "torzskonyv", "jogsi", "garancia", "egyeb")
+ADATLAP = ("olaj", "olajl", "nyomas_elol", "nyomas_hatul", "tompitott", "tavolsagi", "akku", "lapat", "nyomatek", "huto", "alvaz", "megj")
 UTCEL = ("ceges", "magan")
 SZEZON = {
     "tel": (("gumi", "Téli gumi fent, legalább 4 mm"), ("akku", "Akkumulátor megmérve"), ("fagyallo", "Hűtőfolyadék fagyáspontja"), ("moso", "Téli szélvédőmosó"),
