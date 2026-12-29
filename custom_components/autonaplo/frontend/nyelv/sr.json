@@ -608,5 +608,16 @@
 "Automatikus": "Automatski",
 "Több jármű van a fájlban. Melyiket vegyem át ide: {0}?": "U fajlu je više vozila. Koje da preuzmem u {0}?",
 "Az autó adatai közé is átveszek: {0}.": "Preuzimam i podatke o autu: {0}.",
-"Fuelio, Olajfolt, Drivvo, Spritmonitor vagy saját táblázat CSV-ben. A Fuelio ZIP-mentése is jó. Előbb megmutatom, mit találtam.": "CSV iz aplikacija Fuelio, Olajfolt, Drivvo, Spritmonitor ili tvoje tabele. Može i Fuelio ZIP kopija. Prvo ću pokazati šta sam našao."
+"Fuelio, Olajfolt, Drivvo, Spritmonitor vagy saját táblázat CSV-ben. A Fuelio ZIP-mentése is jó. Előbb megmutatom, mit találtam.": "CSV iz aplikacija Fuelio, Olajfolt, Drivvo, Spritmonitor ili tvoje tabele. Može i Fuelio ZIP kopija. Prvo ću pokazati šta sam našao.",
+"Mikor került fel?": "Kada je montirano?",
+"Km-állás akkor": "Km tada",
+"kiszámolom": "izračunaću",
+"Ha a km-t üresen hagyod, a dátum alapján a tankolásaidból számolom ki.": "Ako km ostaviš prazno, izračunaću ih po datumu iz točenja.",
+"Korábban futott km, e felszerelés előtt": "Ranije pređeni km, pre ove montaže",
+"új guminál 0": "0 za nove gume",
+"Fent van: {0} óta": "Montirano od {0}",
+"Fent van: {0} óta, kb. {1} km-től": "Montirano od {0}, od oko {1} km",
+"Fent van: {0} óta, {1} km-től": "Montirano od {0}, od {1} km",
+"Gumicsere is volt? Melyik szett került fel?": "Zamenjene i gume? Koji set je montiran?",
+"Nem volt": "Ne"
 }

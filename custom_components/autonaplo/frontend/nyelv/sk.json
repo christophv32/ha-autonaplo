@@ -608,5 +608,16 @@
 "Automatikus": "Automaticky",
 "Több jármű van a fájlban. Melyiket vegyem át ide: {0}?": "V súbore je viac vozidiel. Ktoré mám prevziať do {0}?",
 "Az autó adatai közé is átveszek: {0}.": "Prevezmem aj údaje o aute: {0}.",
-"Fuelio, Olajfolt, Drivvo, Spritmonitor vagy saját táblázat CSV-ben. A Fuelio ZIP-mentése is jó. Előbb megmutatom, mit találtam.": "CSV z Fuelio, Olajfolt, Drivvo, Spritmonitor alebo vlastnej tabuľky. Funguje aj ZIP záloha z Fuelio. Najprv ukážem, čo som našiel."
+"Fuelio, Olajfolt, Drivvo, Spritmonitor vagy saját táblázat CSV-ben. A Fuelio ZIP-mentése is jó. Előbb megmutatom, mit találtam.": "CSV z Fuelio, Olajfolt, Drivvo, Spritmonitor alebo vlastnej tabuľky. Funguje aj ZIP záloha z Fuelio. Najprv ukážem, čo som našiel.",
+"Mikor került fel?": "Kedy nasadené?",
+"Km-állás akkor": "Stav km vtedy",
+"kiszámolom": "vypočítam",
+"Ha a km-t üresen hagyod, a dátum alapján a tankolásaidból számolom ki.": "Ak km necháš prázdne, vypočítam ich podľa dátumu z tankovaní.",
+"Korábban futott km, e felszerelés előtt": "Predtým najazdené km, pred týmto nasadením",
+"új guminál 0": "0 pri nových",
+"Fent van: {0} óta": "Nasadené od {0}",
+"Fent van: {0} óta, kb. {1} km-től": "Nasadené od {0}, od cca {1} km",
+"Fent van: {0} óta, {1} km-től": "Nasadené od {0}, od {1} km",
+"Gumicsere is volt? Melyik szett került fel?": "Aj výmena pneumatík? Ktorá sada bola nasadená?",
+"Nem volt": "Nie"
 }

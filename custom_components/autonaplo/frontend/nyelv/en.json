@@ -608,5 +608,16 @@
 "Automatikus": "Automatic",
 "Több jármű van a fájlban. Melyiket vegyem át ide: {0}?": "The file contains several vehicles. Which one should I import into {0}?",
 "Az autó adatai közé is átveszek: {0}.": "Car details also imported: {0}.",
-"Fuelio, Olajfolt, Drivvo, Spritmonitor vagy saját táblázat CSV-ben. A Fuelio ZIP-mentése is jó. Előbb megmutatom, mit találtam.": "CSV from Fuelio, Olajfolt, Drivvo, Spritmonitor or your own spreadsheet. A Fuelio ZIP backup works too. I'll show you what I found first."
+"Fuelio, Olajfolt, Drivvo, Spritmonitor vagy saját táblázat CSV-ben. A Fuelio ZIP-mentése is jó. Előbb megmutatom, mit találtam.": "CSV from Fuelio, Olajfolt, Drivvo, Spritmonitor or your own spreadsheet. A Fuelio ZIP backup works too. I'll show you what I found first.",
+"Mikor került fel?": "When was it fitted?",
+"Km-állás akkor": "Odometer then",
+"kiszámolom": "I'll work it out",
+"Ha a km-t üresen hagyod, a dátum alapján a tankolásaidból számolom ki.": "Leave the km blank and I'll work it out from your fill-ups by date.",
+"Korábban futott km, e felszerelés előtt": "Km driven earlier, before this fitting",
+"új guminál 0": "0 for new tyres",
+"Fent van: {0} óta": "Fitted since {0}",
+"Fent van: {0} óta, kb. {1} km-től": "Fitted since {0}, from about {1} km",
+"Fent van: {0} óta, {1} km-től": "Fitted since {0}, from {1} km",
+"Gumicsere is volt? Melyik szett került fel?": "Were tyres changed too? Which set was fitted?",
+"Nem volt": "No"
 }
