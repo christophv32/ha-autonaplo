@@ -235,6 +235,26 @@ def toltes_lista(szoveg: str) -> list[dict]:
     return ki
 
 
+def _tesla(s: str) -> dict | None:
+    """Tesla-számla: angol számírás (2,657.18), a tételsor nettó, a végösszeg külön áll."""
+    penz = r"(\d{1,3}(?:,\d{3})*\.\d{2})(?!\d)"
+    if not re.search(r"\bTesla\b", s) or not (v := re.search(r"\((HUF|EUR|RON|CZK|PLN)\)\s*" + penz + r"(?=\s*(?:K[óo]d|Code|$|[A-Z]))", s)):
+        return None
+    ertek = lambda x: float(x.replace(",", ""))  # noqa: E731
+    sorok = re.findall(r"(20\d\d[/.\-]\d{1,2}[/.\-]\d{1,2})[^/]{0,40}?\d+\.\d+\s*/\s*kWh\s*(\d+(?:\.\d+)?)\s*kWh", s)
+    osszegek = {ertek(x) for x in re.findall(penz, s)}
+    veg = ertek(v[2])
+    # nettó + áfa = végösszeg, és egy számlán csak egy nap töltése lehet
+    if not sorok or len({n for n, _ in sorok}) != 1 or not any(abs(a + b - veg) <= 0.02 for a in osszegek for b in osszegek if 0.05 <= b / max(a, 0.01) <= 0.3):
+        return None
+    try:
+        nap = date(*map(int, re.split(r"\D", sorok[0][0]))).isoformat()
+    except ValueError:
+        return None
+    k = round(sum(float(x) for _, x in sorok), 2)
+    return {"liter": k, "osszeg": float(round(veg)) if v[1] == "HUF" else veg, "kut": "Tesla", "datum": nap} if 0.3 <= k <= 250 else None
+
+
 def toltes_levelbol(szoveg: str) -> dict | None:
     """kWh, összeg és szolgáltató egy nyilvános töltés leveléből. Kétes levélnél semmit nem ad."""
     s = _tiszta_level(szoveg)
@@ -242,6 +262,8 @@ def toltes_levelbol(szoveg: str) -> dict | None:
         return None
     if lista := toltes_lista(szoveg):
         return lista[0]
+    if t := _tesla(s):
+        return t
     szam, pn = r"(\d{1,3}(?:[ .]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,4})?)", r"(?:Ft|HUF|€|EUR|RON|lei|RSD|din)"
     kwh = {_ertek(m) for m in re.findall(r"(?<![\d.,])(\d{1,3}(?:[.,]\d{1,3})?)\s*kWh\b", re.sub(r"/\s*(?:1\s*)?kWh", " ", s))}
     # három tizedesnél a pont vagy vessző tizedesjel: 18,452 kWh
