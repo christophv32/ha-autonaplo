@@ -257,3 +257,23 @@ def test_kmora():
     sp=importlib.util.spec_from_file_location("szerver",Path(__file__).parent.parent/"autonaplo_ocr/szerver.py"); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
     v=m.szavaz
     assert v(["23810","238101","238101","238101","23810"])=="238101" and v(["25120","25120","251201"])=="?" and v(["144444","244444","44444"])=="?" and v(["224500","224508","224500"])=="224500"
+TESLA="""TESLA Számla
+Tesla Hungary Kft
+1044 Budapest Számla kelte 2026/12/24
+Feltöltés helye
+S/N: GF0000000000ZZ- 3/250 kW DC
+Esemény dátuma Leírás Egységár (HUF) Mennyiség Adó (%) Összesen (HUF)
+2026/12/24 Energiadij 166.163400 /kWh 15.9914 kWh 27 2,657.18
+Részösszeg 2,657.18
+Adó összesen 717.00
+Végösszeg (HUF) 3,374.18
+Kód Teljes adóalap (HUF) Adó (%) Adó összege (HUF) Leírás
+HUSR 27.00 717.00 ÁFA, helyi általános
+2,657.00"""
+def test_tesla():
+    f=L.toltes_levelbol
+    assert f(TESLA)=={"liter":15.99,"osszeg":3374,"kut":"Tesla","datum":"2026-12-24"}
+    ket=TESLA.replace("Részösszeg","2026/12/24 Energiadij 100.000000 /kWh 4.0000 kWh 27 400.00\nRészösszeg")
+    assert f(ket)["liter"]==19.99
+    # elolvasási hiba vagy két külön nap: inkább semmi
+    assert f(TESLA.replace("3,374.18","3,874.18")) is None and f(ket.replace("2026/12/24 Energiadij 100","2026/12/20 Energiadij 100")) is None
