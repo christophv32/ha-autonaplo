@@ -1,0 +1,41 @@
+ut_indul:
+  fields:
+    auto: {selector: {text: }}
+    lat: {selector: {number: {min: -90, max: 90, step: any, mode: box}}}
+    lon: {selector: {number: {min: -180, max: 180, step: any, mode: box}}}
+ut_vege:
+  fields:
+    auto: {selector: {text: }}
+    lat: {selector: {number: {min: -90, max: 90, step: any, mode: box}}}
+    lon: {selector: {number: {min: -180, max: 180, step: any, mode: box}}}
+parkol:
+  fields:
+    auto: {selector: {text: }}
+    lat: {selector: {number: {min: -90, max: 90, step: any, mode: box}}}
+    lon: {selector: {number: {min: -180, max: 180, step: any, mode: box}}}
+tankolas:
+  fields:
+    auto: {selector: {text: }}
+    liter: {required: true, selector: {number: {min: 0.1, max: 500, step: 0.01, unit_of_measurement: l, mode: box}}}
+    osszeg: {selector: {number: {min: 0, step: any, max: 10000000, mode: box}}}
+    km: {selector: {number: {min: 0, max: 3000000, unit_of_measurement: km, mode: box}}}
+    datum: {selector: {date: }}
+    kut: {selector: {text: }}
+    tele: {default: true, selector: {boolean: }}
+toltes:
+  fields:
+    auto: {selector: {text: }}
+    liter: {required: true, selector: {number: {min: 0.1, max: 500, step: 0.01, unit_of_measurement: l, mode: box}}}
+    osszeg: {selector: {number: {min: 0.01, step: any, max: 10000000, mode: box}}}
+    km: {selector: {number: {min: 0, max: 3000000, unit_of_measurement: km, mode: box}}}
+    datum: {selector: {date: }}
+    kut: {selector: {text: }}
+    tele: {default: true, selector: {boolean: }}
+koltseg:
+  fields:
+    auto: {selector: {text: }}
+    kat: {required: true, selector: {select: {options: [szerviz, biztositas, parkolas, egyeb]}}}
+    nev: {required: true, selector: {text: }}
+    osszeg: {required: true, selector: {number: {min: 0, max: 100000000, mode: box}}}
+    km: {selector: {number: {min: 0, max: 3000000, unit_of_measurement: km, mode: box}}}
+    datum: {selector: {date: }}

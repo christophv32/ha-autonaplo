@@ -1,0 +1,27 @@
+{
+  "domain": "autonaplo",
+  "name": "Autónapló",
+  "after_dependencies": [
+    "imap",
+    "mobile_app",
+    "waze_travel_time"
+  ],
+  "codeowners": [
+    "@christophv32"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "frontend",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/christophv32/ha-autonaplo",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/christophv32/ha-autonaplo/issues",
+  "requirements": [
+    "fpdf2==2.9.0",
+    "pypdf==7.4.2"
+  ],
+  "version": "0.4.0"
+}
