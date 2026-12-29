@@ -354,6 +354,9 @@ class Naplo:
                 # egy szervizben több teendő is elkészülhet
                 for azon in {str(x) for x in d.get("kesz") or []}:
                     self._leptet(azon, uj["datum"], uj["km"])
+                # gumicsere a szerviznaplóból: a szett is felkerül
+                if any(x["id"] == d.get("szett") for x in self.adat["gumi"]["szettek"]):
+                    self._felszerel(d["szett"], uj["datum"], uj["km"])
         self.valtozott()
         return {"figyelmeztetes": figy}
 
@@ -519,13 +522,30 @@ class Naplo:
             i = next((i for i, x in enumerate(g["szettek"]) if x["id"] == d["id"]), None)
             if i is None:
                 raise Hiba("Ez a szett már nincs meg.")
-            g["szettek"][i] = {**uj, "id": d["id"], "km_eddig": g["szettek"][i]["km_eddig"]}
+            if "km_eddig" not in d:
+                uj["km_eddig"] = g["szettek"][i].get("km_eddig", 0)
+            nap, km = _datum(d.get("fent_datum"), False), _egesz(d.get("fent_km"), "km")
+            g["szettek"][i] = {**uj, "id": d["id"]}
+            # a fent lévő szett felszerelése utólag is pontosítható
+            if g.get("fent") == d["id"] and nap and (nap != g.get("fent_datum") or km != (None if g.get("fent_becsult") else g.get("fent_km"))):
+                self._felszerel(d["id"], nap, km)
         else:
             uj["id"] = uuid4().hex[:12]
+            nap, km = _datum(d.get("fent_datum")), _egesz(d.get("fent_km"), "km")
             g["szettek"].append(uj)
             if d.get("fent"):
-                g.update(fent=uj["id"], fent_km=self.becsult_km(), fent_datum=_datum(None))
+                self._felszerel(uj["id"], nap, km)
         self.valtozott()
+
+    def _felszerel(self, azon: str, nap: str, km: int | None) -> None:
+        """Szett az autón az adott naptól. Km nélkül a naplóból számoljuk ki az akkori állást."""
+        g, becsult = self.adat["gumi"], km is None
+        if becsult:
+            km = L.km_akkor(self.adat, nap, _datum(None), self.becsult_km())
+        for x in g["szettek"]:
+            if x["id"] == g.get("fent") and x["id"] != azon and km is not None and g.get("fent_km") is not None:
+                x["km_eddig"] = x.get("km_eddig", 0) + max(0, km - g["fent_km"])
+        g.update(fent=azon, fent_km=km, fent_datum=nap, fent_becsult=becsult and nap < _datum(None))
 
     async def gumicsere(self, azon: str, d: dict) -> None:
         """Másik szett felszerelése: a futott km a levett szetthez íródik."""
@@ -534,14 +554,10 @@ class Naplo:
         if uj is None:
             raise Hiba("Ez a szett már nincs meg.")
         km, nap = _egesz(d.get("km"), "km"), _datum(d.get("datum"))
-        if km is None:
-            km = self.becsult_km()
         for x in g["szettek"]:
             if x["id"] == g.get("fent") and x["id"] != azon:
-                if km is not None and g.get("fent_km") is not None:
-                    x["km_eddig"] = x.get("km_eddig", 0) + max(0, km - g["fent_km"])
                 x["hol"] = _szoveg(d.get("hol"), 40) or x.get("hol", "")
-        g.update(fent=azon, fent_km=km, fent_datum=nap)
+        self._felszerel(azon, nap, km)
         await self.ment("koltseg", {"kat": "szerviz", "nev": f"{self.t('Gumicsere')}: {uj['nev']}", "osszeg": d.get("osszeg") or 0, "datum": nap, "km": _egesz(d.get("km"), "km")})
 
     # ---- parkolás ----

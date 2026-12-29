@@ -1,6 +1,7 @@
 """Számítások. Nincs benne Home Assistant, így önállóan tesztelhető."""
 from __future__ import annotations
 
+from bisect import bisect_right
 from calendar import monthrange
 from datetime import date, datetime, timedelta
 import re
@@ -111,6 +112,34 @@ def becsult_km(adat: dict) -> int | None:
     if km is None:
         return None
     return round(km + sum(u["tav"] for u in adat.get("utak", []) if u["kezd"][:10] > d))
+
+
+def km_akkor(adat: dict, nap: str, ma: str, most: int | None) -> int | None:
+    """Mennyi km volt az autóban egy korábbi napon: a két szomszédos rögzített állásból arányosan."""
+    if nap >= ma:
+        return most
+    jo = sorted({(x["datum"], x["km"]) for k in ("tankolas", "toltes", "koltseg", "oraallas") for x in adat.get(k, []) if x.get("km") is not None})
+    # a leghosszabb nem csökkenő sor marad, így egy elírt állás nem viszi el a becslést
+    veg, vegi, elozo = [], [], []
+    for i, (_, km) in enumerate(jo):
+        h = bisect_right(veg, km)
+        elozo.append(vegi[h - 1] if h else None)
+        veg[h:h + 1], vegi[h:h + 1] = [km], [i]
+    sor, i = [], vegi[-1] if vegi else None
+    while i is not None:
+        sor.append(jo[i])
+        i = elozo[i]
+    sor.reverse()
+    if most is not None and (not sor or (sor[-1][0] < ma and most >= sor[-1][1])):
+        sor.append((ma, most))
+    elott, utan = [x for x in sor if x[0] <= nap], [x for x in sor if x[0] > nap]
+    if not elott:
+        return None
+    (d1, k1) = elott[-1]
+    if d1 == nap or not utan:
+        return k1
+    (d2, k2), n = utan[0], lambda x: date.fromisoformat(x).toordinal()
+    return round(k1 + (k2 - k1) * (n(nap) - n(d1)) / (n(d2) - n(d1)))
 
 
 def emlekezteto_allapot(e: dict, ma: date, km: int | None) -> dict:
@@ -459,13 +488,13 @@ def gumi_allapot(gumi: dict, km: int | None) -> dict:
     ki = []
     for g in gumi.get("szettek", []):
         fent = g["id"] == gumi.get("fent")
-        szezon = max(0, km - gumi["fent_km"]) if fent and km is not None and gumi.get("fent_km") is not None else 0
+        szezon = max(0, km - gumi["fent_km"]) if fent and km is not None and gumi.get("fent_km") is not None else None
         p = [v for v in (g.get("profil") or {}).values() if v is not None]
         hatar = 4.0 if g["evszak"] == "teli" else 3.0
-        ki.append({**g, "fent": fent, "szezon_km": szezon if fent else None, "km_ossz": round(g.get("km_eddig", 0) + szezon),
+        ki.append({**g, "fent": fent, "szezon_km": szezon, "km_ossz": round(g.get("km_eddig", 0) + (szezon or 0)),
                    "min_profil": min(p) if p else None, "hatar": hatar, "csere": bool(p) and min(p) < hatar})
     ki.sort(key=lambda g: not g["fent"])
-    return {"szettek": ki, "fent_datum": gumi.get("fent_datum"), "fent_km": gumi.get("fent_km")}
+    return {"szettek": ki, "fent_datum": gumi.get("fent_datum"), "fent_km": gumi.get("fent_km"), "fent_becsult": bool(gumi.get("fent_becsult"))}
 
 
 class Utepito:
