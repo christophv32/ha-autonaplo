@@ -111,3 +111,25 @@ def test_urlap_elemek():
 
     js = (Path(csvfajl.__file__).parent / "frontend" / "autonaplo-card.js").read_text("utf-8")
     assert "of f.elements" not in js and "...f.elements" not in js
+
+
+async def test_nyelv(hass):
+    """A választott nyelv minden autóra és a szerver szövegeire is érvényes, újratöltés után is."""
+    a, b = await fel(hass), await fel(hass)
+    await a.runtime_data.ment("nyelv", {"nyelv": "de"})
+    for e in (a, b):
+        assert e.runtime_data.auto["nyelv"] == "de" and e.runtime_data.t("Parkolás") == "Parken"
+    assert await hass.config_entries.async_reload(a.entry_id)
+    c = await fel(hass)
+    assert a.runtime_data.t("Parkolás") == c.runtime_data.t("Parkolás") == "Parken"
+    await a.runtime_data.ment("nyelv", {"nyelv": ""})
+    assert c.runtime_data.auto["nyelv"] is None and c.runtime_data.t("Parkolás") == "Parkolás"
+
+
+def test_lista_forditva():
+    """A szezonális lista minden tétele megvan minden nyelven."""
+    from custom_components.autonaplo.const import SZEZON
+    from custom_components.autonaplo.nyelv import NYELVEK, betolt
+
+    for ny in NYELVEK:
+        assert not [b for t in SZEZON.values() for _, b in t if b not in betolt(ny)]
