@@ -1,0 +1,80 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  tests:
+    name: tests (Home Assistant ${{ matrix.home-assistant }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - home-assistant: "2025.8"  # the minimum in hacs.json
+            python: "3.13"
+            packages: homeassistant==2025.8.0 pytest-homeassistant-custom-component==0.13.269
+          - home-assistant: newest
+            python: "3.14"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - if: matrix.packages
+        run: pip install ${{ matrix.packages }}
+      - if: matrix.home-assistant == 'newest'
+        run: |
+          version=$(curl -fsS https://pypi.org/pypi/homeassistant/json | jq -r .info.version)
+          pip install "homeassistant==$version" "pytest-homeassistant==$version"
+      - run: |
+          home=$(python -c "import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent)")
+          own=$(python -c "import json; print(' '.join(json.load(open('custom_components/autonaplo/manifest.json'))['requirements']))")
+          pip install -c "$home/package_constraints.txt" home-assistant-frontend habluetooth aiodns $own
+      - run: python -m pytest -q tests
+
+  receipt-reader:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t reader autonaplo_ocr
+      - run: docker run -d --name reader -p 8099:8099 reader
+      - name: Read a sample receipt
+        run: |
+          pip install pillow
+          python - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          k = Image.new("RGB", (900, 700), "white")
+          d = ImageDraw.Draw(k)
+          f = ImageFont.truetype("custom_components/autonaplo/betuk/LiberationSans-Regular.ttf", 38)
+          for i, s in enumerate(["MOL Nyrt.", "NYUGTA", "41,270 L * 581,00 Ft /L", "EVO 95 BENZIN 23 978 C00", "GOLD SZINT -206 eC00", "OSSZESEN: 23 772 Ft", "2026.12.23."]):
+              d.text((60, 50 + i * 85), s, font=f, fill="black")
+          k.save("minta.jpg")
+          PY
+          curl -fsS --retry 20 --retry-delay 2 --retry-all-errors http://127.0.0.1:8099/
+          for u in olvas "olvas?kozel=1"; do
+            curl -fsS --data-binary @minta.jpg "http://127.0.0.1:8099/$u" | tee ki.json
+            grep -q "41,270" ki.json && grep -q "23 772" ki.json
+          done
+      - if: always()
+        run: docker logs reader; docker stats --no-stream reader
