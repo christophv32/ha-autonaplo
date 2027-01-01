@@ -28,7 +28,8 @@ Tankolás, költségek, szerviz-emlékeztetők és útnapló Home Assistantban, 
 - **Nyelvek:** magyar, angol, német, szlovák, román és szerb, a Home Assistant nyelve és pénzneme szerint. Az Autó oldal jobb felső sarkában másikat is választhatsz, ez az értesítésekre és a PDF-re is érvényes.
 - **Szezonális lista** tél és nyár előtt, saját tételekkel.
 - **Útnyilvántartás:** céges és magánutak, havi összesítés, letöltés Excelhez.
-- **Az autód képe:** választható karosszéria és szín.
+- **Az autód képe:** választható karosszéria és szín, vagy a saját fotód. Átlátszó hátterű PNG-vel a legszebb.
+- **Több autó:** mindegyiket külön veszed fel, és a kártyán az autó nevére koppintva váltasz. Ha egy kártyán mindig ugyanazt akarod látni, add meg a nevét a kártya beállításában.
 - **Telefonon teljes képernyő:** ha a kártya egyedül van egy *Panel (single card)* nézetben, telefonon magától kitölti a képernyőt.
 
 ## Telepítés
