@@ -41,6 +41,15 @@ def pdf_szoveg(adat: bytes) -> str:
         raise ValueError("Ezt a PDF-et nem tudom elolvasni.") from h
 
 
+def kep_tipus(adat: bytes) -> str | None:
+    """A kép típusa a tartalma alapján."""
+    if adat[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if adat[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    return "image/webp" if adat[:4] == b"RIFF" and adat[8:12] == b"WEBP" else None
+
+
 def mappa(hass: HomeAssistant, entry_id: str) -> Path:
     """Nem nyilvános mappa a beállítások mellett, a biztonsági mentés része."""
     return Path(hass.config.path("autonaplo_kepek", entry_id))
@@ -81,7 +90,7 @@ class KepView(_Alap):
 
     async def post(self, request: web.Request, auto: str, mit: str) -> web.Response:
         n, hass = self._naplo(request, auto), request.app[KEY_HASS]
-        if mit not in ("blokk", "km", "szamla", "parkolas", "irat", "toltes") or (request.content_length or 0) > MAX:
+        if mit not in ("blokk", "km", "szamla", "parkolas", "irat", "toltes", "auto") or (request.content_length or 0) > MAX:
             return self.json_message("Hibás kérés.", HTTPStatus.BAD_REQUEST)
         request._client_max_size = MAX  # noqa: SLF001 - az alapértelmezés 1-16 MB közötti, itt szűkebb a saját korlát
         adat = await request.read()
@@ -91,7 +100,7 @@ class KepView(_Alap):
             except ValueError as h:
                 return self.json({"hiba": n.t(str(h))})
             return self.json(t or {"hiba": n.t("Nem találtam biztos kWh-t és összeget, írd be kézzel.")})
-        if adat[:3] != b"\xff\xd8\xff":
+        if kep_tipus(adat) not in (("image/jpeg", "image/png", "image/webp") if mit == "auto" else ("image/jpeg",)):
             return self.json_message(n.t("Csak JPEG képet fogadok."), HTTPStatus.BAD_REQUEST)
         ki: dict = {}
         if mit != "km":
@@ -104,7 +113,7 @@ class KepView(_Alap):
 
             await hass.async_add_executor_job(ir)
             ki["kep"] = azon
-        if mit not in ("szamla", "irat"):
+        if mit not in ("szamla", "irat", "auto"):
             try:
                 if mit == "km":
                     try:
@@ -152,9 +161,17 @@ class KepLekeres(_Alap):
         if not AZON.match(azon):
             raise web.HTTPNotFound
         f = mappa(request.app[KEY_HASS], auto) / f"{azon}.jpg"
-        if not await request.app[KEY_HASS].async_add_executor_job(f.is_file):
+
+        def fej() -> bytes:
+            if not f.is_file():
+                return b""
+            with f.open("rb") as be:
+                return be.read(12)
+
+        # az autó saját képe átlátszó PNG vagy WebP is lehet, a fájlnév akkor is .jpg
+        if not (tipus := kep_tipus(await request.app[KEY_HASS].async_add_executor_job(fej))):
             raise web.HTTPNotFound
-        return web.FileResponse(f, headers={"Content-Type": "image/jpeg", "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"})
+        return web.FileResponse(f, headers={"Content-Type": tipus, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"})
 
 
 class PdfView(_Alap):

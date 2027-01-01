@@ -118,7 +118,7 @@ class Naplo:
     def _arva_kepek(self) -> None:
         """Feltöltött, de el nem mentett vagy törölt bejegyzéshez tartozó fotók eltakarítása."""
         m = mappa(self.hass, self.entry.entry_id)
-        kell = {x["kep"] for k in ("tankolas", "toltes", "koltseg") for x in self.adat[k] if x.get("kep")} | {k for i in self.adat["irat"] for k in i["kepek"]}
+        kell = {x["kep"] for k in ("tankolas", "toltes", "koltseg") for x in self.adat[k] if x.get("kep")} | {k for i in self.adat["irat"] for k in i["kepek"]} | {self.adat["auto"].get("kep")}
         if m.is_dir():
             for f in m.glob("*.jpg"):
                 if f.stem not in kell:
@@ -270,6 +270,15 @@ class Naplo:
                     self.adat["auto"][k] = _szam(d[k], nev, 0, 1e9, False)
             if "terites" in d:
                 self.adat["auto"]["terites"] = _szam(d["terites"], "térítés", 0, 1000, False)
+            if "nav_ut" in d:
+                self.adat["auto"]["nav_ut"] = bool(d["nav_ut"])
+            if "kep" in d:
+                uj, regi = str(d["kep"] or ""), self.adat["auto"].get("kep")
+                if uj and not AZON.match(uj):
+                    raise Hiba("Ezt a képet nem tudom megnyitni.")
+                self.adat["auto"]["kep"] = uj or None
+                if regi and regi != uj:
+                    await self.hass.async_add_executor_job(lambda: (mappa(self.hass, self.entry.entry_id) / f"{regi}.jpg").unlink(missing_ok=True))
             szin = str(d.get("szin", ""))
             if len(szin) == 7 and szin[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in szin[1:]):
                 self.adat["auto"]["szin"] = szin.lower()
