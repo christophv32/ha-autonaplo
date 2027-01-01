@@ -34,6 +34,8 @@ async function nyelvet(l) {
   if (n === "hu") ["J", "F", "M", "Á", "M", "J", "J", "A", "Sz", "O", "N", "D"].forEach((x, j) => { HB[j] = x; });
   TZ = n === "en" ? "." : ",";
 }
+const mentett = (v) => { try { if (v) localStorage.setItem("autonaplo-auto", v); return localStorage.getItem("autonaplo-auto"); } catch { return v || null; } };
+const KEPEK = new Map(); // az autók saját képei, hogy újrarajzoláskor ne villogjanak
 const NYEL = { hu: "Magyar", en: "English", de: "Deutsch", sk: "Slovenčina", ro: "Română", sr: "Srpski" };
 const J = (p = PZ) => ({ HUF: "Ft", EUR: "€", RON: "lei", RSD: "din", CZK: "Kč", PLN: "zł", GBP: "£" })[p] || p;
 const sz = (n, t = 0) => { if (n == null) return "–"; const r = Number(n).toLocaleString(LOC[NY], { minimumFractionDigits: 0, maximumFractionDigits: t }); return NY === "hu" ? r.replace(/^(-?\d)(\d{3})(,|$)/, "$1\u00a0$2$3") : r; };
@@ -62,6 +64,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,label:focus-within
 .nav{position:sticky;bottom:12px;margin:0 16px 16px;height:64px;padding:6px;border-radius:32px;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:#262a32;border:1px solid rgba(255,255,255,.14);z-index:3}
 .nav button{display:flex;align-items:center;justify-content:center;border-radius:26px;color:#c3c9d2}.nav button[aria-current]{background:#fff;color:#0c0e12}
 .car{position:relative;isolation:isolate;margin:0 auto}.car img,.car i{position:absolute;inset:0;width:100%;height:100%;display:block}.car i{mix-blend-mode:multiply;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat}
+.sajat{display:block;margin:0 auto;width:100%;min-height:120px;max-height:240px;object-fit:cover;border-radius:20px}.sajat.at{object-fit:contain;border-radius:0;max-height:230px}
 .szp{position:relative;padding:4px 0 10px;display:block;width:100%}.szp:before{content:"";position:absolute;inset:0 -10px;background:radial-gradient(closest-side,rgba(150,170,205,.32),transparent)}.szp:after{content:"";position:absolute;left:14%;right:10%;bottom:-6px;height:52px;background:radial-gradient(closest-side,rgba(0,0,0,.85),transparent);z-index:-1}
 .k2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.k3{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px}
 .t{display:flex;flex-direction:column;gap:9px;padding:13px 14px;width:100%}.t b{font-weight:500;font-size:20px;letter-spacing:-.02em;white-space:nowrap}
@@ -80,6 +83,7 @@ label.p{display:flex;justify-content:space-between;align-items:center;min-height
 .gomb{min-height:48px;border-radius:16px;border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;font-weight:500;font-size:15px;position:relative;text-decoration:none;color:#fff;cursor:pointer}.gomb input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}.gomb[aria-disabled=true]{opacity:.45;pointer-events:none}
 .chk{display:flex;gap:8px;flex-wrap:wrap}.chk button{min-height:44px;padding:0 14px;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-size:15px}.chk button[aria-pressed=true]{background:#fff;color:#0c0e12}
 .par{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.par>div>span{display:block}.par b{display:block;font-weight:500;font-size:18px;letter-spacing:-.01em}
+.valt{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px}.valt svg{transform:rotate(90deg);color:var(--d)}.valt select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}.valt option{background:#20242c;color:#fff}
 .nyv{position:relative;display:flex;align-items:center;gap:7px;height:44px;padding:0 14px 0 12px;border-radius:22px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);font-size:14px;font-weight:500}.nyv select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}.nyv option{background:#20242c;color:#fff}
 .fentr{display:flex;flex-direction:column;gap:10px}.fentr[hidden]{display:none}
 .tet{display:grid;grid-template-columns:1fr 104px 44px;gap:8px;align-items:center}.tetelek{display:flex;flex-direction:column;gap:10px}.tetelek:empty{display:none}.adt{display:flex;justify-content:space-between;gap:16px;padding:12px 0}.adt+.adt{border-top:1px solid rgba(255,255,255,.1)}.adt b{font-weight:500;text-align:right;overflow-wrap:anywhere;user-select:text}
@@ -118,23 +122,26 @@ class AutonaploCard extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="k"></div>`;
     this._k = this.shadowRoot.querySelector(".k");
     this._s = { lap: "auto", urlap: null, ido: "12", kat: null, ho: null, ut: null };
-    this._k.addEventListener("click", (e) => { const b = e.target.closest("[data-a]"); if (b && !b.disabled) this._katt(b.dataset.a, b.dataset.v, b); });
+    this._k.addEventListener("click", (e) => { const n = e.target.closest("a[data-n][href]"), o = this._o; if (n && o.koveto && !o.folyamatban && o.auto.nav_ut !== false) this._tesz("ut_indul").then(() => this._szol(T`Az út rögzítése elindult.`), (h) => this._szol(h.message)); const b = e.target.closest("[data-a]"); if (b && !b.disabled) this._katt(b.dataset.a, b.dataset.v, b); });
     this._k.addEventListener("submit", (e) => { e.preventDefault(); this._kuld(e.target); });
-    this._k.addEventListener("change", (e) => { const t = e.target; if (t.name === "fent") t.form.querySelector(".fentr").hidden = !t.checked; else if (t.name === "datum" && t.form?.dataset.f === "gumicsere") { const k = t.form.km; if (!k.value || k.value === k.defaultValue) k.value = t.value === mai() ? k.defaultValue : ""; } else if (t.dataset.mit === "import") this._import(t.files[0], t); else if (t.dataset.mit === "irat") this._iratfoto(t); else if (t.type === "file") this._foto(t); else if (t.dataset.au) this._tesz("ment", "auto", { [t.dataset.au]: t.value.trim() ? szam(t.value) ?? "?" : null }).then(() => this._szol(T`Mentve.`), (h) => this._szol(h.message)); else if (t.dataset.er) this._tesz("ment", "auto", { ertesit: { [t.dataset.er]: t.checked } }).catch((h) => this._szol(h.message)); else if (t.dataset.v === "nyelv") this._tesz("ment", "nyelv", { nyelv: t.value }).catch((h) => this._szol(h.message)); else if (t.dataset.v === "utho") { this._s.utho = t.value; this._rajz(); } else if (t.dataset.v === "egyediszin") this._tesz("ment", "auto", { szin: t.value }); else if (t.dataset.v === "tol" || t.dataset.v === "ig") { this._s[t.dataset.v] = t.value; this._s.ho = null; this._rajz(); } });
+    this._k.addEventListener("change", (e) => { const t = e.target; if (t.name === "fent") t.form.querySelector(".fentr").hidden = !t.checked; else if (t.name === "datum" && t.form?.dataset.f === "gumicsere") { const k = t.form.km; if (!k.value || k.value === k.defaultValue) k.value = t.value === mai() ? k.defaultValue : ""; } else if (t.dataset.mit === "auto") this._autokep(t); else if (t.dataset.v === "navut") this._tesz("ment", "auto", { nav_ut: t.checked }).catch((h) => this._szol(h.message)); else if (t.dataset.mit === "import") this._import(t.files[0], t); else if (t.dataset.mit === "irat") this._iratfoto(t); else if (t.type === "file") this._foto(t); else if (t.dataset.au) this._tesz("ment", "auto", { [t.dataset.au]: t.value.trim() ? szam(t.value) ?? "?" : null }).then(() => this._szol(T`Mentve.`), (h) => this._szol(h.message)); else if (t.dataset.er) this._tesz("ment", "auto", { ertesit: { [t.dataset.er]: t.checked } }).catch((h) => this._szol(h.message)); else if (t.dataset.v === "valt") { mentett(t.value); this._valt(t.value); } else if (t.dataset.v === "nyelv") this._tesz("ment", "nyelv", { nyelv: t.value }).catch((h) => this._szol(h.message)); else if (t.dataset.v === "utho") { this._s.utho = t.value; this._rajz(); } else if (t.dataset.v === "egyediszin") this._tesz("ment", "auto", { szin: t.value }); else if (t.dataset.v === "tol" || t.dataset.v === "ig") { this._s[t.dataset.v] = t.value; this._s.ho = null; this._rajz(); } });
     this._k.addEventListener("input", (e) => { const f = e.target.form; if (e.target.dataset.t === "ar") this._tetossz(f); if (e.target.dataset.v === "arfolyam" && f?._dev) { const a = szam(e.target.value), x = f._dev.eredeti; f.osszeg.value = a > 0 ? String(f._dev.deviza === "HUF" ? Math.round(x / a * 100) / 100 : PZ === "HUF" ? Math.round(x * a) : Math.round(x * a * 100) / 100).replace(".", TZ) : ""; } if (["tankolas", "toltes"].includes(f?.dataset.f)) { const l = szam(f.liter.value), o = szam(f.osszeg.value); f.querySelector(".ar").textContent = l && o ? `${eg(o / l)} ${J()}/${f.dataset.f === "toltes" ? "kWh" : "l"}` : ""; } if (e.target.dataset.v === "cel") { this._s.cel = e.target.value; this._s.celp = null; this._nav(); } if (e.target.dataset.v === "tav") { this._s.tav = e.target.value; this._k.querySelector("[data-ki=ut]").textContent = this._utar(); } });
     this._k.innerHTML = `<div class="ures">…</div>`;
   }
 
+  // másik autó: minden félbehagyott állapot nélkül, a választás eszközönként megmarad
+  _valt(id) { this._s = { lap: "auto", urlap: null, ido: "12", kat: null, ho: null, ut: null }; this._o = null; this._valasztott = id; this._figyel(); }
   async _figyel() {
     if (!this._k) return;
     const sor = this._sor = (this._sor || 0) + 1; this._le?.(); this._le = null;
     try {
       const [autok] = await Promise.all([this._h.callWS({ type: "autonaplo/autok" }), nyelvet(this._h.language || this._h.locale?.language)]);
       if (sor !== this._sor) return;
-      const nev = (this._c.auto || "").toLowerCase(); const a = nev ? autok.find((x) => x.nev.toLowerCase() === nev || x.id === this._c.auto) : autok[0];
+      const nev = (this._c.auto || "").toLowerCase(); const a = nev ? autok.find((x) => x.nev.toLowerCase() === nev || x.id === this._c.auto) : autok.find((x) => x.id === (this._valasztott || mentett())) || autok[0];
+      this._autok = nev ? [] : autok;
       if (!a) { this._k.innerHTML = `<div class="ures">${autok.length ? T`Nincs ilyen nevű autó.` : T`Még nincs autó. Vedd fel itt: Settings → Devices &amp; services → Add integration → Autónapló.`}</div>`; return; }
       this._id = a.id;
-      const le = await this._h.connection.subscribeMessage(async (o) => { this._o = o; await nyelvet(o.auto.nyelv || this._h.language || this._h.locale?.language); if (o === this._o && !this._s.urlap) this._rajz(); }, { type: "autonaplo/figyel", auto: a.id });
+      const le = await this._h.connection.subscribeMessage(async (o) => { if (this._id !== a.id) return; this._o = o; await nyelvet(o.auto.nyelv || this._h.language || this._h.locale?.language); if (o === this._o && !this._s.urlap) this._rajz(); }, { type: "autonaplo/figyel", auto: a.id });
       if (sor !== this._sor) le(); else this._le = le;
     } catch (h) { if (sor === this._sor) this._k.innerHTML = `<div class="ures">${T`Nem érem el az Autónaplót.`} ${esc(h?.message)}</div>`; }
   }
@@ -161,6 +168,7 @@ class AutonaploCard extends HTMLElement {
     else if (a === "en") { s.en = v; s.mind = false; this._rajz(); }
     else if (a === "hajtas") this._tesz("ment", "auto", { hajtas: v }).catch((h) => this._szol(h.message));
     else if (a === "szl") { s.szl = v; this._rajz(true); }
+    else if (a === "kepvissza") { try { await this._tesz("ment", "auto", { kep: "" }); } catch (h) { this._szol(h.message); } }
     else if (a === "ev") { s.ev = v; this._rajz(); }
     else if (a === "tetel") { const h = b.closest("form").querySelector(".tetelek"); h.insertAdjacentHTML("beforeend", this._tet()); h.lastElementChild.querySelector("input").focus(); }
     else if (a === "tetelki") { const f = b.closest("form"); b.closest(".tet").remove(); this._tetossz(f); }
@@ -274,6 +282,29 @@ class AutonaploCard extends HTMLElement {
     if (s.lap === "park" && !s.urlap && o.parkolas) this._terkep([[o.parkolas.lat, o.parkolas.lon]]); if (s.lap === "utak" && !s.ut && !s.urlap) this._nav();
     if (fel && this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: "start" });
   }
+  // saját kép: a teljesen átlátszó szélt levágja, átlátszóság nélkül JPEG lesz belőle
+  async _autokep(t) {
+    const g = t.parentElement, sp = g.querySelector("span"), sz0 = sp.textContent, file = t.files[0]; t.value = ""; if (!file) return;
+    sp.textContent = T`Mentem…`; g.setAttribute("aria-disabled", "true");
+    try {
+      const u = URL.createObjectURL(file), i = new Image(); i.src = u; try { await i.decode(); } catch { throw new Error(T`Ezt a képet nem tudom megnyitni.`); }
+      const m = Math.min(1, 1200 / Math.max(i.naturalWidth, i.naturalHeight)); let c = document.createElement("canvas"); const W = c.width = Math.max(1, Math.round(i.naturalWidth * m)), H = c.height = Math.max(1, Math.round(i.naturalHeight * m)), x = c.getContext("2d"); x.drawImage(i, 0, 0, W, H); URL.revokeObjectURL(u);
+      const p = x.getImageData(0, 0, W, H).data; let a = W, b = H, k = -1, l = -1, n = 0;
+      for (let y = 0, q = 3; y < H; y++) for (let z = 0; z < W; z++, q += 4) if (p[q] > 16) { if (z < a) a = z; if (z > k) k = z; if (y < b) b = y; if (y > l) l = y; } else n++;
+      const at = n > W * H * .02 && k >= a; if (at) { const v = document.createElement("canvas"); v.width = k - a + 1; v.height = l - b + 1; v.getContext("2d").drawImage(c, a, b, v.width, v.height, 0, 0, v.width, v.height); c = v; }
+      const bl = await new Promise((r) => at ? c.toBlob(r, "image/webp", .88) : c.toBlob(r, "image/jpeg", .86)), v = await this._h.fetchWithAuth(`/api/autonaplo/${this._id}/kep/auto`, { method: "POST", body: bl }), r = await v.json(); if (!v.ok) throw new Error(r.message || T`Nem sikerült feltölteni.`);
+      await this._tesz("ment", "auto", { kep: r.kep }); this._szol(T`Mentve.`);
+    } catch (h) { this._szol(h.message); sp.textContent = sz0; g.removeAttribute("aria-disabled"); }
+  }
+  _sajat(w) {
+    const k = this._o.auto.kep, u = KEPEK.get(k); if (!k) return ""; if (u === null) return "";
+    if (!u) this._kepbe(k); return `<img class="sajat ${u?.at ? "at" : ""}" alt="${esc(this._o.auto.nev)}" style="max-width:${w}" ${u ? `src="${u.src}"` : ""}>`;
+  }
+  async _kepbe(k) {
+    if (this._tolt === k) return; this._tolt = k;
+    try { const r = await this._h.fetchWithAuth(`/api/autonaplo/${this._id}/foto/${k}`); if (!r.ok) throw r.status; const b = await r.blob(); KEPEK.set(k, { src: URL.createObjectURL(b), at: b.type !== "image/jpeg" }); } catch (h) { if (h === 404) KEPEK.set(k, null); }
+    this._tolt = null; if (KEPEK.has(k) && !this._s.urlap && ["auto", "kar"].includes(this._s.lap)) this._rajz();
+  }
   _kocsi(t, szin, w) {
     const [n, a, b] = TIPUS[t] || TIPUS.hatch; if (!TIPUS[t]) t = "hatch";
     return `<div class="car" role="img" aria-label="${n}" style="width:${w};aspect-ratio:${a}/${b};--m:url(${ALAP}${t}-maszk.webp)"><img src="${ALAP}${t}-alap.webp" alt=""><i style="background:${esc(szin)}"></i><img src="${ALAP}${t}-feny.webp" alt=""></div>`;
@@ -298,7 +329,7 @@ class AutonaploCard extends HTMLElement {
     <button class="msd" ${this._u({ f: "pzona" })}>${T`Ez a hely fizetős`}</button><button class="msd" data-a="torol" data-v="parkolas|">${T`Parkolóhely törlése`}</button>${zon}`;
   }
   _navkartya(o) {
-    const s = this._s; return `<div class="g" style="display:flex;flex-direction:column;gap:10px"><h2>${T`Navigálás`}</h2><label class="m"><span>${T`Hova?`}</span><input data-v="cel" enterkeyhint="done" autocomplete="off" placeholder="${T`Cím vagy hely neve`}" value="${esc(s.cel ?? "")}"></label><div class="chk">${o.celok.map((c, i) => `<button data-a="cel" data-v="${i}" aria-pressed="${s.celp?.nev === c.nev}">${esc(c.nev)}</button>`).join("")}${o.hajtas === "elektromos" ? "" : `<button data-a="cel" data-v="kut" aria-pressed="${s.celp?.nev === T`benzinkút`}">${T`Benzinkút`}</button>`}${o.hajtas === "uzemanyag" ? "" : `<button data-a="cel" data-v="tolto" aria-pressed="${s.celp?.nev === T`elektromos töltőállomás`}">${T`Töltőállomás`}</button>`}</div><div class="k2"><a class="gomb" data-n="waze" target="_blank" rel="noreferrer">${ik("cel", 20)}Waze</a><a class="gomb" data-n="maps" target="_blank" rel="noreferrer">${ik("cel", 20)}Google Maps</a></div></div>`;
+    const s = this._s; return `<div class="g" style="display:flex;flex-direction:column;gap:10px"><h2>${T`Navigálás`}</h2><label class="m"><span>${T`Hova?`}</span><input data-v="cel" enterkeyhint="done" autocomplete="off" placeholder="${T`Cím vagy hely neve`}" value="${esc(s.cel ?? "")}"></label><div class="chk">${o.celok.map((c, i) => `<button data-a="cel" data-v="${i}" aria-pressed="${s.celp?.nev === c.nev}">${esc(c.nev)}</button>`).join("")}${o.hajtas === "elektromos" ? "" : `<button data-a="cel" data-v="kut" aria-pressed="${s.celp?.nev === T`benzinkút`}">${T`Benzinkút`}</button>`}${o.hajtas === "uzemanyag" ? "" : `<button data-a="cel" data-v="tolto" aria-pressed="${s.celp?.nev === T`elektromos töltőállomás`}">${T`Töltőállomás`}</button>`}</div><div class="k2"><a class="gomb" data-n="waze" target="_blank" rel="noreferrer">${ik("cel", 20)}Waze</a><a class="gomb" data-n="maps" target="_blank" rel="noreferrer">${ik("cel", 20)}Google Maps</a></div>${o.koveto ? `<label class="p">${T`Az út rögzítése is induljon`}<input type="checkbox" data-v="navut" ${o.auto.nav_ut === false ? "" : "checked"}></label><div class="d">${T`Magától lezárja, ha 20 percig nem mozogsz.`}</div>` : ""}</div>`;
   }
   _nav() {
     const s = this._s, c = s.celp, q = (s.cel || "").trim() || (c && c.lat == null ? c.nev : ""), pt = !q && c ? `${c.lat},${c.lon}` : "";
@@ -359,8 +390,8 @@ class AutonaploCard extends HTMLElement {
 
   _auto(o) {
     const u = o.utolso, pk = o.parkolas && !o.folyamatban && !this._otthon(o.parkolas) ? o.parkolas : null;
-    return `<div class="sor"><div><h1 style="font-size:20px">${esc(o.auto.nev)}</h1><div class="d">${esc(o.auto.rendszam)}</div></div><span style="display:flex;align-items:center;gap:12px;flex:none">${o.folyamatban ? `<span class="lej" style="font-size:15px">${T`● Úton`}</span>` : ""}<label class="nyv">${ik("fold", 20)}<span aria-hidden="true">${NY.toUpperCase()}</span><select data-v="nyelv" aria-label="${T`Nyelv`}"><option value="">${T`Automatikus`}</option>${Object.entries(NYEL).map(([k, l]) => `<option value="${k}" ${o.auto.nyelv === k ? "selected" : ""}>${l}</option>`).join("")}</select></label></span></div>
-    <button class="szp" data-a="lap" data-v="kar" aria-label="${T`Karosszéria és szín módosítása`}">${this._kocsi(o.auto.tipus, o.auto.szin, "min(84%,340px)")}</button>
+    return `<div class="sor"><div>${this._autok?.length > 1 ? `<label class="valt"><h1 style="font-size:20px">${esc(o.auto.nev)}</h1>${ik("nyil", 18)}<select data-v="valt" aria-label="${T`Autó választása`}">${this._autok.map((x) => `<option value="${esc(x.id)}" ${x.id === this._id ? "selected" : ""}>${esc(x.nev)}</option>`).join("")}</select></label>` : `<h1 style="font-size:20px">${esc(o.auto.nev)}</h1>`}<div class="d">${esc(o.auto.rendszam)}</div></div><span style="display:flex;align-items:center;gap:12px;flex:none">${o.folyamatban ? `<span class="lej" style="font-size:15px">${T`● Úton`}</span>` : ""}<label class="nyv">${ik("fold", 20)}<span aria-hidden="true">${NY.toUpperCase()}</span><select data-v="nyelv" aria-label="${T`Nyelv`}"><option value="">${T`Automatikus`}</option>${Object.entries(NYEL).map(([k, l]) => `<option value="${k}" ${o.auto.nyelv === k ? "selected" : ""}>${l}</option>`).join("")}</select></label></span></div>
+    <button class="szp" data-a="lap" data-v="kar" aria-label="${T`Karosszéria és szín módosítása`}">${this._sajat("340px") || this._kocsi(o.auto.tipus, o.auto.szin, "min(84%,340px)")}</button>
     <button ${this._u({ f: "oraallas" })} aria-label="${T`Új óraállás`}"><div class="nagy" style="font-size:52px">${o.km == null ? "– " : sz(o.km)}<span style="font-size:20px;letter-spacing:0;color:var(--d)"> km</span></div>
     ${o.km == null ? `<div class="d" style="margin-top:4px">${T`Koppints ide az első óraálláshoz`}</div>` : o.becsult_km > o.km ? `<div class="d" style="margin-top:4px">${T`Az utakkal együtt most kb. ${sz(o.becsult_km)} km`}</div>` : ""}</button>
     ${pk ? `<button class="g li" data-a="lap" data-v="park">${ik("park")}<span><span style="font-weight:500;display:block">${T`Itt parkolsz`}${pk.zona ? ": " + esc(pk.zona) : ""}</span><span class="d">${[this._miota(pk.ido), this._lejar(pk)].filter(Boolean).join(", ")}</span></span>${ik("nyil", 20)}</button>` : ""}
@@ -461,7 +492,7 @@ class AutonaploCard extends HTMLElement {
       <button class="g li" ${this._u({ f: "ut", id: u.id })}><span><span class="d" style="display:block">${T`Út célja, megjegyzés`}</span><span>${esc(u.megj) || T`Koppints ide a kitöltéshez`}</span></span>${ik("nyil", 20)}</button>
       <button class="msd" data-a="torol" data-v="utak|${u.id}">${T`Út törlése`}</button>`;
     }
-    const most = o.ma.slice(0, 7), hk = [...new Set([most, ...Object.keys(o.ut_havi)])], ho = hk.includes(s.utho) ? s.utho : most, H = o.ut_havi[ho], cel = s.utcel || "", CK = [["", T`Mind`], ["ceges", T`Céges`], ["magan", T`Magán`], ["nincs", T`Jelöletlen`]];
+    const most = o.ma.slice(0, 7), hk = [...new Set([...Array.from({ length: 12 }, (_, i) => { const d = new Date(Date.UTC(Number(most.slice(0, 4)), Number(most.slice(5)) - 1 - i, 1)); return d.toISOString().slice(0, 7); }), ...Object.keys(o.ut_havi)])].sort().reverse(), ho = hk.includes(s.utho) ? s.utho : most, H = o.ut_havi[ho], cel = s.utcel || "", CK = [["", T`Mind`], ["ceges", T`Céges`], ["magan", T`Magán`], ["nincs", T`Jelöletlen`]];
     const ossz = (k) => H ? (cel ? H[cel][k] : H.ceges[k] + H.magan[k] + H.nincs[k]) : 0, e = o.utak.filter((u) => u.kezd.slice(0, 7) === ho && (!cel || (u.cel || "nincs") === cel)), hnev = hon;
     return `<div class="sor"><h1>${T`Utak`}</h1><button class="kk" aria-label="${T`Út felvétele kézzel`}" ${this._u({ f: "ut" })}>${ik("plusz")}</button></div>
     ${!o.koveto ? `<div class="g ures">${T`Az automatikus útnaplóhoz válaszd ki a telefonodat: Settings → Devices &amp; services → Autónapló → Configure.`}</div>` : f ? `<div class="g"><div class="lej">${T`● Rögzítés`}</div><div class="nagy" style="font-size:46px;margin:8px 0 12px">${sz(f.tav, 1)}<span style="font-size:18px;letter-spacing:0;color:var(--d)"> km</span></div><button class="cta" data-a="utgomb" data-v="ut_vege">${T`Út befejezése`}</button></div>` : `<button class="msd" data-a="utgomb" data-v="ut_indul">${T`Út indítása kézzel`}</button>`}
@@ -516,10 +547,11 @@ class AutonaploCard extends HTMLElement {
   }
   _kar(o) {
     const a = o.auto, k = SZIN.find((x) => x[1] === a.szin);
-    return `<div class="sor" style="justify-content:flex-start"><button class="kk" data-a="lap" data-v="auto" aria-label="${T`Vissza`}">${ik("vissza")}</button><h1 style="flex:1">${TIPUS[a.tipus][0]}</h1><span class="d">${k ? k[0] : T`Egyedi szín`}</span></div>
-    <div class="szp">${this._kocsi(a.tipus, a.szin, "min(90%,360px)")}</div>
-    <div style="display:flex;justify-content:space-between;flex-wrap:wrap">${SZIN.map(([n, c]) => `<button class="szk" data-a="szin" data-v="${c}" aria-label="${n}" aria-pressed="${c === a.szin}"><i style="background:${c}"></i></button>`).join("")}<label class="szk" aria-pressed="${!k}"><i style="background:conic-gradient(#e5383b,#f2b705,#3fae5a,#2a9fd6,#5b4bd6,#d63aa0,#e5383b)"></i><input type="color" data-v="egyediszin" aria-label="${T`Egyedi szín`}" value="${esc(a.szin)}"></label></div>
-    <div class="tip">${Object.entries(TIPUS).map(([t, x], q) => `<button data-a="tipus" data-v="${t}" aria-pressed="${t === a.tipus}"><span style="display:flex;align-items:center;height:72px">${this._kocsi(t, a.szin, q < 4 ? "76px" : "100px")}</span>${x[0]}</button>`).join("")}</div>
+    return `<div class="sor" style="justify-content:flex-start"><button class="kk" data-a="lap" data-v="auto" aria-label="${T`Vissza`}">${ik("vissza")}</button><h1 style="flex:1">${a.kep ? T`Saját kép` : TIPUS[a.tipus][0]}</h1>${a.kep ? "" : `<span class="d">${k ? k[0] : T`Egyedi szín`}</span>`}</div>
+    <div class="szp">${this._sajat("360px") || this._kocsi(a.tipus, a.szin, "min(90%,360px)")}</div>
+    ${this._fg("auto", a.kep ? T`Másik kép választása` : T`Saját kép feltöltése`)}${a.kep ? `<button class="msd" data-a="kepvissza">${T`Vissza a rajzolt autóra`}</button>` : `<div class="d">${T`Oldalról vagy szemből-oldalról készült fotó mutat a legjobban. Átlátszó hátterű PNG-vel olyan lesz, mint a rajzolt autó.`}</div>`}
+    <div ${a.kep ? "hidden" : ""}><div style="display:flex;justify-content:space-between;flex-wrap:wrap">${SZIN.map(([n, c]) => `<button class="szk" data-a="szin" data-v="${c}" aria-label="${n}" aria-pressed="${c === a.szin}"><i style="background:${c}"></i></button>`).join("")}<label class="szk" aria-pressed="${!k}"><i style="background:conic-gradient(#e5383b,#f2b705,#3fae5a,#2a9fd6,#5b4bd6,#d63aa0,#e5383b)"></i><input type="color" data-v="egyediszin" aria-label="${T`Egyedi szín`}" value="${esc(a.szin)}"></label></div>
+    <div class="tip" style="margin-top:16px">${Object.entries(TIPUS).map(([t, x], q) => `<button data-a="tipus" data-v="${t}" aria-pressed="${t === a.tipus}"><span style="display:flex;align-items:center;height:72px">${this._kocsi(t, a.szin, q < 4 ? "76px" : "100px")}</span>${x[0]}</button>`).join("")}</div></div>
     <button class="cta" data-a="lap" data-v="auto">${T`Kész`}</button>`;
   }
   _urlap(o, u) {
@@ -563,7 +595,7 @@ class AutonaploCard extends HTMLElement {
       const r = o.utak.find((x) => x.id === u.id); cim = r ? T`Út adatai` : T`Út felvétele kézzel`;
       be = `${r ? "" : `<div class="k2">${da("datum", T`Dátum`, mai())}${m("ido", T`Indulás`, "08:00", 'type="time" required')}</div><div class="k2">${m("tav", T`Táv, km`, "", sza + " required")}${m("perc", T`Hány perc?`, "", `inputmode="numeric" placeholder="${T`nem kötelező`}"`)}</div>`}<div class="k2">${m("honnan", T`Honnan`, r?.honnan)}${m("hova", T`Hova`, r?.hova)}</div><label class="m"><span>${T`Jelölés`}</span><select name="cel">${[["", T`Nincs jelölve`], ["ceges", T`Céges`], ["magan", T`Magán`]].map(([k, l]) => `<option value="${k}" ${k === (r?.cel || "") ? "selected" : ""}>${l}</option>`).join("")}</select></label>${m("megj", T`Út célja, megjegyzés`, r?.megj, `placeholder="${T`pl. ügyfél, helyszíni szerelés`}"`)}`;
     } else { cim = T`Új óraállás`; be = `${m("km", T`Kilométeróra`, "", `inputmode="numeric" required placeholder="${o.becsult_km ?? ""}"`)}${da("datum", T`Dátum`, mai())}`; }
-    return `<div class="sor" style="justify-content:flex-start"><button class="kk" data-a="megse" aria-label="${T`Vissza`}">${ik("vissza")}</button><h1 style="font-size:24px">${cim}</h1></div><form class="ur" data-f="${f}">${be}<div class="hiba" role="alert"></div><button class="cta" type="submit">${f === "elvegez" ? T`Kész van` : T`Mentés`}</button>${t || ""}${torl ? `<button class="msd" type="button" data-a="torol" data-v="${torl}">${T`Törlés`}</button>` : ""}</form>`;
+    return `<div class="sor" style="justify-content:flex-start"><button class="kk" data-a="megse" aria-label="${T`Vissza`}">${ik("vissza")}</button><div><h1 style="font-size:24px">${cim}</h1>${this._autok?.length > 1 ? `<div class="d">${esc(o.auto.nev)}</div>` : ""}</div></div><form class="ur" data-f="${f}">${be}<div class="hiba" role="alert"></div><button class="cta" type="submit">${f === "elvegez" ? T`Kész van` : T`Mentés`}</button>${t || ""}${torl ? `<button class="msd" type="button" data-a="torol" data-v="${torl}">${T`Törlés`}</button>` : ""}</form>`;
   }
 }
 function szam(x) { const t = String(x ?? "").replace(/[\s\u00a0]/g, "").replace(",", "."); return t !== "" && /^\d+(\.\d+)?$/.test(t) ? Number(t) : null; }
