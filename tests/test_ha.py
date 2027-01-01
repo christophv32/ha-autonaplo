@@ -93,3 +93,8 @@ async def test_ismeretlen_tipus(hass,hass_storage):
     """Kézzel átírt típus mellett is betölt, az alapképpel."""
     e=await fel(hass); n=e.runtime_data; n.adat["auto"]["tipus"]="sajat-kocsi"; await n._tar.async_save(n.adat); await hass.config_entries.async_reload(e.entry_id); await hass.async_block_till_done()
     assert e.runtime_data.osszes()["auto"]["tipus"]=="hatch"
+def test_android_gombsav():
+    """A kártya a HA saját alsó biztonsági sávját használja (az Android-app ezt állítja, nem az env-et)."""
+    from pathlib import Path
+    s=(Path(__file__).parents[1]/"custom_components/autonaplo/frontend/autonaplo-card.js").read_text()
+    assert "--alul:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))" in s and s.count("env(safe-area-inset-bottom")==1
