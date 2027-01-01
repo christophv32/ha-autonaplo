@@ -23,13 +23,14 @@ Tankolás, költségek, szerviz-emlékeztetők és útnapló Home Assistantban, 
 - **Parkolás:** az út végén elmenti, hol áll az autó, szól a lejárat előtt, és felveszi a fizetős parkolást.
 - **Import és export:** Fuelio-, Olajfolt-, Drivvo- és Spritmonitor-fájl vagy saját CSV átvétele előnézettel, ismétlések nélkül, visszavonhatóan. Mentés Fuelio formátumban.
 - **Kesztyűtartó:** biztosítás, forgalmi, garancia fotóval és lejárattal.
+- **Motor:** benzines és elektromos motor vagy robogó, saját képpel, első és hátsó gumival, láncos adatlappal és emlékeztetőkkel, télen tárolási, tavasszal szezonkezdő listával.
 - **Elektromos és plug-in hibrid:** kWh-s fogyasztás, otthoni áramár, töltések számlából, levélből vagy a fali töltő mérőjéből.
 - **Értesítések:** havi összefoglaló, fogy az üzemanyag, tartósan megugrott a fogyasztás.
 - **Nyelvek:** magyar, angol, német, szlovák, román és szerb, a Home Assistant nyelve és pénzneme szerint. Az Autó oldal jobb felső sarkában másikat is választhatsz, ez az értesítésekre és a PDF-re is érvényes.
 - **Szezonális lista** tél és nyár előtt, saját tételekkel.
 - **Útnyilvántartás:** céges és magánutak, havi összesítés, letöltés Excelhez.
 - **Az autód képe:** választható karosszéria és szín, vagy a saját fotód. Átlátszó hátterű PNG-vel a legszebb.
-- **Több autó:** mindegyiket külön veszed fel, és a kártyán az autó nevére koppintva váltasz. Ha egy kártyán mindig ugyanazt akarod látni, add meg a nevét a kártya beállításában.
+- **Több jármű:** mindegyiket külön veszed fel, és a kártyán a nevére koppintva váltasz. Ha egy kártyán mindig ugyanazt akarod látni, add meg a nevét a kártya beállításában.
 - **Telefonon teljes képernyő:** ha a kártya egyedül van egy *Panel (single card)* nézetben, telefonon magától kitölti a képernyőt.
 
 ## Telepítés
@@ -97,9 +98,13 @@ Az iratok fotói titkosítás nélkül a Home Assistant beállítási mappájáb
 - **Fizetős helyek:** egyszer megadod az óradíjat és az időszakot. Ha ott állsz meg, szól, elinduláskor pedig beírja a becsült díjat. Az ünnepnapokat nem ismeri.
 - **E-mailből:** ha a parkolóappod levelet küld a díjról (a Simple „Parkolás bizonylat” levelével kipróbálva), az IMAP integráció új leveléből felismeri az összeget, és a becslést erre cseréli. A zónát, a rendszámot és a dátumot is kiveszi, ha benne van; más rendszámú autó parkolását kihagyja. Az IMAP beállításainál szűkíts a parkolóapp feladójára, és emeld meg a **Max message size** értékét, mert a hosszú levél vége különben lemarad. Több autónál a levélben szerepelnie kell a rendszámnak.
 
+## Motor
+
+Új jármű felvételekor választhatod, hogy autó vagy motor. Ha már felvetted, a jármű oldalának alján, a **Jármű, értesítések** pontban átállíthatod, az adatok megmaradnak.
+
 ## Elektromos autó
 
-A hajtást az Autó oldal alján, a **Hajtás, értesítések** pontban állítod be. A fogyasztást azonos töltöttségtől számolja, ezért jelöld, ha a szokásos szintig töltöttél.
+A hajtást az Autó oldal alján, a **Jármű, értesítések** pontban állítod be. A fogyasztást azonos töltöttségtől számolja, ezért jelöld, ha a szokásos szintig töltöttél.
 
 - **Otthon:** add meg az áramárat. Ha a beállításoknál kiválasztod a fali töltő vagy okoskonnektor összesített kWh-mérőjét, a töltés a vége után 45 perccel magától bekerül.
 - **Nyilvános töltőn:** töltsd fel a számlát PDF-ben vagy fotón.
