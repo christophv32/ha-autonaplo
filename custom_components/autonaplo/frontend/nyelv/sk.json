@@ -680,5 +680,6 @@
 "Téli tárolás, hátralévő teendők: {0}.": "Zimné uskladnenie, zostáva úloh: {0}.",
 "Szezonkezdés, hátralévő teendők: {0}.": "Začiatok sezóny, zostáva úloh: {0}.",
 "Nem tudom, hol a motor. Engedélyezd a helymeghatározást.": "Neviem, kde je motorka. Povoľte určovanie polohy.",
-"Iratok": "Dokumenty"
+"Iratok": "Dokumenty",
+"Ezt az oldalt nem tudtam megnyitni: {0}": "Túto stránku sa nepodarilo otvoriť: {0}"
 }

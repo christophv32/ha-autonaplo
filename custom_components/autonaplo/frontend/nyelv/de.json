@@ -680,5 +680,6 @@
 "Téli tárolás, hátralévő teendők: {0}.": "Winterlager, offene Aufgaben: {0}.",
 "Szezonkezdés, hátralévő teendők: {0}.": "Saisonstart, offene Aufgaben: {0}.",
 "Nem tudom, hol a motor. Engedélyezd a helymeghatározást.": "Ich weiß nicht, wo das Motorrad ist. Bitte Standortzugriff erlauben.",
-"Iratok": "Dokumente"
+"Iratok": "Dokumente",
+"Ezt az oldalt nem tudtam megnyitni: {0}": "Diese Seite konnte nicht geöffnet werden: {0}"
 }
