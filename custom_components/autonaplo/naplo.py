@@ -93,6 +93,9 @@ class Naplo:
             self.adat["auto"]["jarmu"] = "motor" if self.entry.data.get(CONF_JARMU) == "motor" else "auto"
             if self.motor:
                 self.adat["auto"]["tipus"] = "motor"
+        if self.adat["auto"].get("tipus") not in TIPUSOK:
+            # kézzel módosított napló ismeretlen típussal: a szerkesztő oldal is megnyíljon
+            self.adat["auto"]["tipus"] = "motor" if self.motor else "hatch"
         if "nyelv" not in self.adat["auto"]:
             # új autó a többi nyelvén indul
             self.adat["auto"]["nyelv"] = next((n.adat["auto"].get("nyelv") for n in self._mind() if n is not self), None)
