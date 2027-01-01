@@ -281,7 +281,8 @@ class AutonaploCard extends HTMLElement {
   // ---- rajzolás ----
   _rajz(fel) {
     if (!this._o) return; PZ = this._o.penznem; const o = this._nez(this._o), s = this._s;
-    const t = s.urlap ? this._urlap(o, s.urlap) : { auto: () => this._auto(o), tank: () => this._tank(o), szerviz: () => this._szerviz(o), utak: () => this._utak(o), ktg: () => this._ktg(o), kar: () => this._kar(o), park: () => this._park(o), irat: () => this._irat(o), adat: () => this._adat(o), beall: () => this._beall(o), kis: () => this._kis(o), ev: () => this._ev(o) }[s.lap]();
+    const lapja = () => s.urlap ? this._urlap(o, s.urlap) : { auto: () => this._auto(o), tank: () => this._tank(o), szerviz: () => this._szerviz(o), utak: () => this._utak(o), ktg: () => this._ktg(o), kar: () => this._kar(o), park: () => this._park(o), irat: () => this._irat(o), adat: () => this._adat(o), beall: () => this._beall(o), kis: () => this._kis(o), ev: () => this._ev(o) }[s.lap]();
+    let t; try { t = lapja(); } catch (h) { console.error("autonaplo", h); t = `<div class="g ures" role="alert">${T`Ezt az oldalt nem tudtam megnyitni: ${esc(h.message)}`}</div>${s.lap === "auto" && !s.urlap ? "" : `<button class="msd" data-a="lap" data-v="auto">${T`Vissza`}</button>`}`; }
     const n = [["auto", o.auto.jarmu === "motor" ? T`Motor` : T`Autó`], ["tank", o.hajtas === "elektromos" ? T`Töltés` : T`Tankolás`], ["szerviz", T`Szerviz`], ["utak", T`Utak`], ["ktg", T`Költségek`]];
     this._k.innerHTML = `<div class="b">${t}</div>${this._t ? `<div class="toast" role="status">${esc(this._t)}</div>` : ""}<nav class="nav" aria-label="${T`Autónapló`}">${n.map(([k, c]) => `<button data-a="lap" data-v="${k}" aria-label="${c}" ${s.lap === k || (k === "auto" && ["kar", "park", "irat", "adat", "beall"].includes(s.lap)) ? 'aria-current="page"' : ""}>${ik(k === "tank" && o.hajtas === "elektromos" ? "villam" : k === "auto" && o.auto.jarmu === "motor" ? "motor" : k)}</button>`).join("")}</nav>`;
     if (s.urlap?.f === "irat") { const f = this._k.querySelector("form"); if (f?.kepek.value) this._iratkepek(f, f.kepek.value.split(",")); }
@@ -412,7 +413,9 @@ class AutonaploCard extends HTMLElement {
   _nez(o) {
     const k = o.hajtas === "elektromos" || (o.hajtas === "hibrid" && this._s.en === "tolt") ? "tolt" : "tank", v = o[k], el = k === "tolt";
     KAT.uzemanyag[0] = o.hajtas === "elektromos" ? T`Töltés` : o.hajtas === "hibrid" ? T`Üzemanyag és áram` : T`Üzemanyag`;
-    return { ...o, tankolas: v.sorok, atlag: v.atlag, ft_km: v.ft_km, utolso: v.utolso, megugrott: v.megugrott, el, me: el ? "kWh" : "l" };
+    // ismeretlen típus (pl. kézzel módosított napló): az alapképre esik vissza
+    const au = TIPUS[o.auto.tipus] ? o.auto : { ...o.auto, tipus: o.auto.jarmu === "motor" ? "motor" : "hatch" };
+    return { ...o, auto: au, tankolas: v.sorok, atlag: v.atlag, ft_km: v.ft_km, utolso: v.utolso, megugrott: v.megugrott, el, me: el ? "kWh" : "l" };
   }
   _env(o) { return o.hajtas === "hibrid" ? this._szeg("en", [["tank", T`Benzin`], ["tolt", T`Áram`]], o.el ? "tolt" : "tank") : ""; }
   _ujt(o) { return `<button class="cta" ${this._u({ f: o.el ? "toltes" : "tankolas" })}>${ik(o.el ? "villam" : "tank")}${o.el ? T`Új töltés` : T`Új tankolás`}</button>`; }
