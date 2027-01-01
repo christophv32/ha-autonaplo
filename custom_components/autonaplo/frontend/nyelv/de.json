@@ -619,5 +619,14 @@
 "Fent van: {0} óta, kb. {1} km-től": "Montiert seit {0}, ab ca. {1} km",
 "Fent van: {0} óta, {1} km-től": "Montiert seit {0}, ab {1} km",
 "Gumicsere is volt? Melyik szett került fel?": "Auch Reifenwechsel? Welcher Satz wurde montiert?",
-"Nem volt": "Nein"
+"Nem volt": "Nein",
+"Saját kép": "Eigenes Bild",
+"Saját kép feltöltése": "Eigenes Bild hochladen",
+"Másik kép választása": "Anderes Bild wählen",
+"Vissza a rajzolt autóra": "Zurück zum gezeichneten Auto",
+"Oldalról vagy szemből-oldalról készült fotó mutat a legjobban. Átlátszó hátterű PNG-vel olyan lesz, mint a rajzolt autó.": "Am besten wirkt ein Foto von der Seite oder schräg von vorn. Mit transparentem PNG sieht es aus wie das gezeichnete Auto.",
+"Az út rögzítése elindult.": "Fahrtaufzeichnung gestartet.",
+"Az út rögzítése is induljon": "Fahrt auch aufzeichnen",
+"Magától lezárja, ha 20 percig nem mozogsz.": "Endet von selbst nach 20 Minuten ohne Bewegung.",
+"Autó választása": "Auto wählen"
 }

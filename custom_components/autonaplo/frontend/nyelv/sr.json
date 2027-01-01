@@ -619,5 +619,14 @@
 "Fent van: {0} óta, kb. {1} km-től": "Montirano od {0}, od oko {1} km",
 "Fent van: {0} óta, {1} km-től": "Montirano od {0}, od {1} km",
 "Gumicsere is volt? Melyik szett került fel?": "Zamenjene i gume? Koji set je montiran?",
-"Nem volt": "Ne"
+"Nem volt": "Ne",
+"Saját kép": "Sopstvena slika",
+"Saját kép feltöltése": "Otpremi svoju sliku",
+"Másik kép választása": "Izaberi drugu sliku",
+"Vissza a rajzolt autóra": "Nazad na nacrtani auto",
+"Oldalról vagy szemből-oldalról készült fotó mutat a legjobban. Átlátszó hátterű PNG-vel olyan lesz, mint a rajzolt autó.": "Najbolje izgleda fotografija sa strane ili koso spreda. Sa providnim PNG-om biće kao nacrtani auto.",
+"Az út rögzítése elindult.": "Snimanje vožnje je počelo.",
+"Az út rögzítése is induljon": "Pokreni i snimanje vožnje",
+"Magától lezárja, ha 20 percig nem mozogsz.": "Završava se sama posle 20 minuta bez kretanja.",
+"Autó választása": "Izaberi auto"
 }

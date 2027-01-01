@@ -619,5 +619,14 @@
 "Fent van: {0} óta, kb. {1} km-től": "Montat din {0}, de la cca. {1} km",
 "Fent van: {0} óta, {1} km-től": "Montat din {0}, de la {1} km",
 "Gumicsere is volt? Melyik szett került fel?": "S-au schimbat și anvelopele? Ce set a fost montat?",
-"Nem volt": "Nu"
+"Nem volt": "Nu",
+"Saját kép": "Imagine proprie",
+"Saját kép feltöltése": "Încarcă imaginea ta",
+"Másik kép választása": "Alege altă imagine",
+"Vissza a rajzolt autóra": "Înapoi la mașina desenată",
+"Oldalról vagy szemből-oldalról készült fotó mutat a legjobban. Átlátszó hátterű PNG-vel olyan lesz, mint a rajzolt autó.": "Arată cel mai bine o poză din lateral sau din față-lateral. Cu un PNG transparent va fi ca mașina desenată.",
+"Az út rögzítése elindult.": "Înregistrarea traseului a început.",
+"Az út rögzítése is induljon": "Pornește și înregistrarea traseului",
+"Magától lezárja, ha 20 percig nem mozogsz.": "Se încheie singură după 20 de minute fără mișcare.",
+"Autó választása": "Alege mașina"
 }
