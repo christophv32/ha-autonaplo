@@ -5,6 +5,7 @@
       "user": {
         "title": "Neues Auto",
         "data": {
+          "jarmu": "Fahrzeug",
           "nev": "Name des Autos",
           "rendszam": "Kennzeichen",
           "ertesites": "Benachrichtigungen an",
@@ -236,6 +237,14 @@
           "name": "Datum",
           "description": "Datum"
         }
+      }
+    }
+  },
+  "selector": {
+    "jarmu": {
+      "options": {
+        "auto": "Auto",
+        "motor": "Motorrad"
       }
     }
   }

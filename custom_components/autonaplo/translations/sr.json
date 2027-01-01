@@ -5,6 +5,7 @@
       "user": {
         "title": "Novo auto",
         "data": {
+          "jarmu": "Vozilo",
           "nev": "Naziv auta",
           "rendszam": "Registracija",
           "ertesites": "Obaveštenja šalji na",
@@ -236,6 +237,14 @@
           "name": "Datum",
           "description": "Datum"
         }
+      }
+    }
+  },
+  "selector": {
+    "jarmu": {
+      "options": {
+        "auto": "Auto",
+        "motor": "Motocikl"
       }
     }
   }

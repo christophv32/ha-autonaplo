@@ -5,6 +5,7 @@
       "user": {
         "title": "Mașină nouă",
         "data": {
+          "jarmu": "Vehicul",
           "nev": "Numele mașinii",
           "rendszam": "Număr de înmatriculare",
           "ertesites": "Trimite notificările la",
@@ -236,6 +237,14 @@
           "name": "Data",
           "description": "Data"
         }
+      }
+    }
+  },
+  "selector": {
+    "jarmu": {
+      "options": {
+        "auto": "Mașină",
+        "motor": "Motocicletă"
       }
     }
   }

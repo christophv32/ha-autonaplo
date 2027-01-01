@@ -5,6 +5,7 @@
       "user": {
         "title": "Nové auto",
         "data": {
+          "jarmu": "Vozidlo",
           "nev": "Názov auta",
           "rendszam": "EČV",
           "ertesites": "Upozornenia posielať na",
@@ -236,6 +237,14 @@
           "name": "Dátum",
           "description": "Dátum"
         }
+      }
+    }
+  },
+  "selector": {
+    "jarmu": {
+      "options": {
+        "auto": "Auto",
+        "motor": "Motorka"
       }
     }
   }

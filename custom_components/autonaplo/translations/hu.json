@@ -5,6 +5,7 @@
       "user": {
         "title": "Új autó",
         "data": {
+          "jarmu": "Jármű",
           "nev": "Az autó neve",
           "rendszam": "Rendszám",
           "ertesites": "Értesítések ide menjenek",
@@ -236,6 +237,14 @@
           "name": "Dátum",
           "description": "Dátum"
         }
+      }
+    }
+  },
+  "selector": {
+    "jarmu": {
+      "options": {
+        "auto": "Autó",
+        "motor": "Motor"
       }
     }
   }
