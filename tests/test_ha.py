@@ -89,3 +89,7 @@ async def test_motor_flow(hass):
 async def test_regi_naplo_auto(hass):
     """A korábbi naplókban nincs jármű mező: autó marad."""
     n=(await fel(hass)).runtime_data; assert n.osszes()["auto"]["jarmu"]=="auto" and n.osszes()["auto"]["tipus"]=="hatch"
+async def test_ismeretlen_tipus(hass,hass_storage):
+    """Kézzel átírt típus mellett is betölt, az alapképpel."""
+    e=await fel(hass); n=e.runtime_data; n.adat["auto"]["tipus"]="sajat-kocsi"; await n._tar.async_save(n.adat); await hass.config_entries.async_reload(e.entry_id); await hass.async_block_till_done()
+    assert e.runtime_data.osszes()["auto"]["tipus"]=="hatch"
