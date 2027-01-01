@@ -207,3 +207,29 @@ async def test_gumi_utolag(hass, freezer):
     assert s[ny]["fent"] and s[azon]["km_ossz"] == 100 + 4500 - 1300 and len(n.adat["koltseg"]) == 1
     await n.gumicsere(azon, {"datum": "2026-12-15", "km": ""})
     assert n.adat["gumi"]["fent"] == azon and n.adat["gumi"]["fent_km"] == 4500
+
+
+async def test_sajat_kep(hass, hass_client):
+    """Átlátszó kép is feltölthető, újratöltés után megmarad, a régi fájl törlődik."""
+    from custom_components.autonaplo.kepek import mappa
+
+    assert await async_setup_component(hass, "http", {})
+    e = await fel(hass)
+    n, c = e.runtime_data, await hass_client()
+    png, webp = b"\x89PNG\r\n\x1a\n" + b"0" * 20, b"RIFF0000WEBP" + b"0" * 20
+    ids = []
+    for adat, tip in ((png, "image/png"), (webp, "image/webp"), (b"\xff\xd8\xff" + b"0" * 20, "image/jpeg")):
+        r = await c.post(f"/api/autonaplo/{e.entry_id}/kep/auto", data=adat)
+        assert r.status == 200
+        ids.append((await r.json())["kep"])
+        await n.ment("auto", {"kep": ids[-1]})
+        v = await c.get(f"/api/autonaplo/{e.entry_id}/foto/{ids[-1]}")
+        assert v.status == 200 and v.headers["Content-Type"] == tip
+    assert (await c.post(f"/api/autonaplo/{e.entry_id}/kep/auto", data=b"<svg onload=x>")).status == 400
+    assert (await c.post(f"/api/autonaplo/{e.entry_id}/kep/blokk", data=png)).status == 400
+    assert [f.stem for f in mappa(hass, e.entry_id).glob("*.jpg")] == [ids[-1]]
+    assert await hass.config_entries.async_reload(e.entry_id)
+    n = e.runtime_data
+    assert n.auto["kep"] == ids[-1] and (mappa(hass, e.entry_id) / f"{ids[-1]}.jpg").is_file()
+    await n.ment("auto", {"kep": "", "nav_ut": False})
+    assert n.auto["kep"] is None and n.osszes()["auto"]["nav_ut"] is False and not list(mappa(hass, e.entry_id).glob("*.jpg"))
