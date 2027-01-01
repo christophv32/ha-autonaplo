@@ -5,6 +5,7 @@
       "user": {
         "title": "New car",
         "data": {
+          "jarmu": "Vehicle",
           "nev": "Car name",
           "rendszam": "Number plate",
           "ertesites": "Send notifications to",
@@ -236,6 +237,14 @@
           "name": "Date",
           "description": "Date"
         }
+      }
+    }
+  },
+  "selector": {
+    "jarmu": {
+      "options": {
+        "auto": "Car",
+        "motor": "Motorcycle"
       }
     }
   }

@@ -483,14 +483,14 @@ def parkolas_levelbol(szoveg: str) -> int | None:
     return n if 0 < n <= 50000 else None
 
 
-def gumi_allapot(gumi: dict, km: int | None) -> dict:
+def gumi_allapot(gumi: dict, km: int | None, motor: bool = False) -> dict:
     """Szettek a felszerelés óta futott km-rel és a legkisebb profillal."""
     ki = []
     for g in gumi.get("szettek", []):
         fent = g["id"] == gumi.get("fent")
         szezon = max(0, km - gumi["fent_km"]) if fent and km is not None and gumi.get("fent_km") is not None else None
         p = [v for v in (g.get("profil") or {}).values() if v is not None]
-        hatar = 4.0 if g["evszak"] == "teli" else 3.0
+        hatar = 2.0 if motor else 4.0 if g["evszak"] == "teli" else 3.0
         ki.append({**g, "fent": fent, "szezon_km": szezon, "km_ossz": round(g.get("km_eddig", 0) + (szezon or 0)),
                    "min_profil": min(p) if p else None, "hatar": hatar, "csere": bool(p) and min(p) < hatar})
     ki.sort(key=lambda g: not g["fent"])

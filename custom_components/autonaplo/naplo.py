@@ -22,7 +22,7 @@ from . import csvfajl
 from . import logika as L
 from .kepek import AZON, mappa, pdf_szoveg
 from .nyelv import NYELVEK, Hiba, Szotar, betolt
-from .const import CONF_AR, CONF_KM, CONF_MOBIL, CONF_TOLTO, ERTESITESEK, HAJTASOK, CONF_ERTESITES, CONF_KOVETO, CONF_NEV, CONF_PONTOK_NAP, CONF_RENDSZAM, CONF_WAZE_REGIO, DOMAIN, IRATOK, JEL, KATEGORIAK, ADATLAP, KEREKEK, SZEZON, TIPUSOK, UTCEL
+from .const import CONF_AR, CONF_KM, CONF_MOBIL, CONF_TOLTO, ERTESITESEK, HAJTASOK, CONF_ERTESITES, CONF_KOVETO, CONF_NEV, CONF_PONTOK_NAP, CONF_RENDSZAM, CONF_WAZE_REGIO, DOMAIN, IRATOK, JEL, KATEGORIAK, ADATLAP, KEREKEK, MOTOROK, SZEZON, SZEZON_MOTOR, TIPUSOK, UTCEL, CONF_JARMU, JARMUVEK
 
 _LOG = logging.getLogger(__name__)
 LISTAK = ("tankolas", "toltes", "koltseg", "emlekezteto", "oraallas", "utak")
@@ -89,6 +89,10 @@ class Naplo:
     async def betolt(self) -> None:
         self.adat = await self._tar.async_load() or {}
         self.adat.setdefault("auto", {"tipus": "hatch", "szin": "#1d4f9c"})
+        if self.adat["auto"].get("jarmu") not in JARMUVEK:
+            self.adat["auto"]["jarmu"] = "motor" if self.entry.data.get(CONF_JARMU) == "motor" else "auto"
+            if self.motor:
+                self.adat["auto"]["tipus"] = "motor"
         if "nyelv" not in self.adat["auto"]:
             # új autó a többi nyelvén indul
             self.adat["auto"]["nyelv"] = next((n.adat["auto"].get("nyelv") for n in self._mind() if n is not self), None)
@@ -106,6 +110,10 @@ class Naplo:
         await self.hass.async_add_executor_job(self._arva_kepek)
         if f := self.adat.get("folyamatban"):
             self.ut = L.Utepito(f["kezd"], f["pontok"])
+
+    @property
+    def motor(self) -> bool:
+        return self.adat["auto"].get("jarmu") == "motor"
 
     def _mind(self) -> list[Naplo]:
         return [e.runtime_data for e in self.hass.config_entries.async_loaded_entries(DOMAIN)]
@@ -180,7 +188,7 @@ class Naplo:
             "emlekezteto": eml, "havi": L.havi_koltseg(self.adat),
             "utak": [u for u in reversed(self.adat["utak"])][:200],
             "folyamatban": None if self.ut is None else {"kezd": self.ut.kezd, "tav": round(self.ut.tav_km, 1), "pontok": len(self.ut.pontok)},
-            "koveto": bool(self.opcio.get(CONF_KOVETO)), "gumi": L.gumi_allapot(self.adat["gumi"], bkm), "parkolas": self.adat["parkolas"],
+            "koveto": bool(self.opcio.get(CONF_KOVETO)), "gumi": L.gumi_allapot(self.adat["gumi"], bkm, self.motor), "parkolas": self.adat["parkolas"],
             "celok": self._celok(), "pzonak": self.adat["pzonak"],
             "irat": sorted((L.emlekezteto_allapot(i, ma, None) for i in self.adat["irat"]), key=lambda i: i["datum"] or "9999"),
             "lista": self._lista(ma), "ut_havi": L.ut_havi(self.adat["utak"]), "import": self.adat["import"],
@@ -258,8 +266,14 @@ class Naplo:
         if fajta == "auto":
             if d.get("tipus") in TIPUSOK:
                 self.adat["auto"]["tipus"] = d["tipus"]
+            if d.get("jarmu") in JARMUVEK:
+                self.adat["auto"]["jarmu"] = d["jarmu"]
             if d.get("hajtas") in HAJTASOK:
                 self.adat["auto"]["hajtas"] = d["hajtas"]
+            if self.motor != (self.adat["auto"]["tipus"] in MOTOROK):
+                self.adat["auto"]["tipus"] = "motor" if self.motor else "hatch"
+            if self.motor and self.adat["auto"].get("hajtas") == "hibrid":
+                self.adat["auto"]["hajtas"] = "uzemanyag"
             for k, nev, felso in (("tartaly", "tank mérete", 500), ("otthoni_ar", "otthoni áramár", 10000)):
                 if k in d:
                     self.adat["auto"][k] = _szam(d[k], nev, 0, felso, False)
@@ -460,12 +474,16 @@ class Naplo:
 
     def _lista(self, ma: date) -> dict:
         k, l = L.szezon(ma), self.adat["lista"]
-        fent = next((g for g in L.gumi_allapot(self.adat["gumi"], None)["szettek"] if g["fent"]), None)
+        fent = next((g for g in L.gumi_allapot(self.adat["gumi"], None, self.motor)["szettek"] if g["fent"]), None)
         ki = {"most": k["most"]}
-        for sz, tetelek in SZEZON.items():
+        villany = self.adat["auto"].get("hajtas") == "elektromos"
+        for sz, tetelek in (SZEZON_MOTOR if self.motor else SZEZON).items():
+            if self.motor and villany:
+                tetelek = [t for t in tetelek if t[0] not in ("m_tank", "m_olaj")]
             kesz = l["kesz"].get(k[sz], [])
-            jo = fent and fent["evszak"] in ({"tel": "teli", "nyar": "nyari"}[sz], "negy") and fent["min_profil"] is not None and fent["min_profil"] >= (4 if sz == "tel" else 3)
-            ki[sz] = {"ev": k[sz][:4], "tetelek": [{"id": a, "nev": b, "kesz": a in kesz or (a == "gumi" and bool(jo)), "auto": a == "gumi" and bool(jo)} for a, b in tetelek]
+            gumi = "m_gumi" if self.motor and sz == "nyar" else "gumi"
+            jo = fent and fent["min_profil"] is not None and fent["min_profil"] >= 2 if self.motor else fent and fent["evszak"] in ({"tel": "teli", "nyar": "nyari"}[sz], "negy") and fent["min_profil"] is not None and fent["min_profil"] >= (4 if sz == "tel" else 3)
+            ki[sz] = {"ev": k[sz][:4], "tetelek": [{"id": a, "nev": b, "kesz": a in kesz or (a == gumi and bool(jo)), "auto": a == gumi and bool(jo)} for a, b in tetelek]
                       + [{"id": s["id"], "nev": s["nev"], "kesz": s["id"] in kesz, "sajat": True} for s in l["sajat"] if s["evszak"] == sz]}
         return ki
 
@@ -575,7 +593,7 @@ class Naplo:
         if lat is None or lon is None:
             h = self._hely(self.hass.states.get(self.opcio[CONF_KOVETO])) if self.opcio.get(CONF_KOVETO) else None
             if h is None:
-                raise Hiba("Nem tudom, hol az autó. Engedélyezd a helymeghatározást.")
+                raise Hiba("Nem tudom, hol a motor. Engedélyezd a helymeghatározást." if self.motor else "Nem tudom, hol az autó. Engedélyezd a helymeghatározást.")
             lat, lon = h[:2]
         self._parkol(round(float(lat), 5), round(float(lon), 5))
         self.valtozott()
@@ -797,7 +815,7 @@ class Naplo:
         if (sz := L.szezon_szoljon(ma)) and self.adat["lista"]["szolt"] != (kulcs := L.szezon(ma)[sz]):
             self.adat["lista"]["szolt"], valt = kulcs, True
             if hatra := sum(not t["kesz"] for t in self._lista(ma)[sz]["tetelek"]):
-                await self._ertesit(self.t("Téli felkészítés, hátralévő teendők: {0}." if sz == "tel" else "Nyári felkészítés, hátralévő teendők: {0}.", hatra))
+                await self._ertesit(self.t(("Téli tárolás, hátralévő teendők: {0}." if sz == "tel" else "Szezonkezdés, hátralévő teendők: {0}.") if self.motor else "Téli felkészítés, hátralévő teendők: {0}." if sz == "tel" else "Nyári felkészítés, hátralévő teendők: {0}.", hatra))
         if valt:
             self.valtozott()
 

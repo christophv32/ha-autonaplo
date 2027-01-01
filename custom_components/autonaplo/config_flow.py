@@ -6,7 +6,7 @@ from homeassistant.config_entries import ConfigFlow, OptionsFlow
 from homeassistant.core import callback
 from homeassistant.helpers import selector as sel
 
-from .const import CONF_AR, CONF_ERTESITES, CONF_KM, CONF_MOBIL, CONF_KOVETO, CONF_NEV, CONF_OCR, CONF_PONTOK_NAP, CONF_RENDSZAM, CONF_TOLTO, CONF_WAZE_REGIO, DOMAIN
+from .const import CONF_AR, CONF_ERTESITES, CONF_KM, CONF_MOBIL, CONF_JARMU, JARMUVEK, CONF_KOVETO, CONF_NEV, CONF_OCR, CONF_PONTOK_NAP, CONF_RENDSZAM, CONF_TOLTO, CONF_WAZE_REGIO, DOMAIN
 
 
 def _urlap(hass, d: dict) -> vol.Schema:
@@ -32,7 +32,9 @@ class AutonaploFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         if user_input is not None:
             return self.async_create_entry(title=user_input[CONF_NEV], data=user_input)
-        return self.async_show_form(step_id="user", data_schema=_urlap(self.hass, {}))
+        return self.async_show_form(step_id="user", data_schema=vol.Schema({
+            vol.Required(CONF_JARMU, default="auto"): sel.SelectSelector(sel.SelectSelectorConfig(options=list(JARMUVEK), translation_key=CONF_JARMU, mode=sel.SelectSelectorMode.LIST)),
+        }).extend(_urlap(self.hass, {}).schema))
 
     @staticmethod
     @callback
