@@ -65,3 +65,27 @@ async def test_ertesites(hass,freezer):
 async def test_torles(hass,hass_storage):
     e=await fel(hass); await e.runtime_data.ment("koltseg",{"kat":"egyeb","nev":"x","osszeg":1}); await e.runtime_data.torol("koltseg",e.runtime_data.adat["koltseg"][0]["id"]); assert not e.runtime_data.adat["koltseg"]
     await hass.config_entries.async_remove(e.entry_id); await hass.async_block_till_done(); assert f"{DOMAIN}.{e.entry_id}" not in hass_storage
+async def test_motor(hass):
+    """Motor: saját kép, két kerék, 2 mm-es határ, téli tárolás lista; villanymotornál nincs tank és olaj; vissza is váltható."""
+    e=await fel(hass,jarmu="motor"); n=e.runtime_data; o=n.osszes(); assert o["auto"]["jarmu"]=="motor" and o["auto"]["tipus"]=="motor"
+    await n.ment("auto",{"tipus":"chopper"}); assert n.osszes()["auto"]["tipus"]=="chopper"
+    await n.ment("auto",{"tipus":"kombi"}); assert n.osszes()["auto"]["tipus"]=="motor"
+    await n.ment("auto",{"hajtas":"hibrid"}); assert n.osszes()["hajtas"]=="uzemanyag"
+    ids=lambda s:[t["id"] for t in n.osszes()["lista"][s]["tetelek"]]
+    assert "m_tank" in ids("tel") and "m_olaj" in ids("nyar") and "teli" not in ids("tel")
+    await n.ment("gumi",{"nev":"Road","evszak":"nyari","be":"2.4","bh":"2.1","fent":"1"}); g=n.osszes()["gumi"]["szettek"][0]
+    assert g["min_profil"]==2.1 and g["hatar"]==2.0 and not g["csere"]
+    assert next(t for t in n.osszes()["lista"]["nyar"]["tetelek"] if t["id"]=="m_gumi")["auto"]
+    await n.ment("adatlap",{"lanc":"525, 16/45","villaolaj":"10W"}); assert n.osszes()["auto"]["adatlap"]=={"lanc":"525, 16/45","villaolaj":"10W"}
+    await n.ment("auto",{"hajtas":"elektromos"}); assert "m_tank" not in ids("tel") and "m_olaj" not in ids("nyar")
+    await n.ment("auto",{"jarmu":"auto"}); o=n.osszes(); assert o["auto"]["tipus"]=="hatch" and o["hajtas"]=="elektromos" and "m_moso" not in ids("tel")
+async def test_motor_flow(hass):
+    hass.config.language="hu"; hass.config.currency="HUF"
+    r=await hass.config_entries.flow.async_init(DOMAIN,context={"source":"user"})
+    r=await hass.config_entries.flow.async_configure(r["flow_id"],{"jarmu":"motor","nev":"Honda","pontok_nap":365,"waze_regio":"eu"}); await hass.async_block_till_done()
+    assert r["result"].runtime_data.motor
+    o=await hass.config_entries.options.async_init(r["result"].entry_id); await hass.config_entries.options.async_configure(o["flow_id"],{"nev":"CB","pontok_nap":30,"waze_regio":"eu"}); await hass.async_block_till_done()
+    assert r["result"].runtime_data.motor
+async def test_regi_naplo_auto(hass):
+    """A korábbi naplókban nincs jármű mező: autó marad."""
+    n=(await fel(hass)).runtime_data; assert n.osszes()["auto"]["jarmu"]=="auto" and n.osszes()["auto"]["tipus"]=="hatch"
